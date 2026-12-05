@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>三元系统相图</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 布局:页头 + 8 个步骤;主画布(全宽);副画布 | 本步讲解(要点 + 推理链 + 试一试);控制;名词解释;原理与公式。 */
+:root{
+  --bg:#F1F1F5; --surface:#FFFFFF; --surface-2:#F5F5F9; --ink:#191A24; --muted:#5E6072; --line:#D8D9E3;
+  --accent:#4C3FB8; --accent-ink:#FFFFFF; --accent-soft:#E7E4FA;
+  --atom:#3B3D52; --pos:#E03131; --neg:#1C7ED6; --wave:#4C3FB8; --c1:#E8590C; --c2:#2B8A3E; --c3:#C2255C; --gap:#E03131;
+  --grid:rgba(25,26,36,.08); --tick:rgba(25,26,36,.45); --pill:rgba(255,255,255,.93); --canvas:#FBFBFD;
+  --f-ui:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --f-num:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Roboto Mono",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E0E14; --surface:#16161F; --surface-2:#1C1C27; --ink:#E6E6F0; --muted:#9A9CB2; --line:#2B2C3A;
+  --accent:#A89BFF; --accent-ink:#0E0E14; --accent-soft:#25213F;
+  --atom:#C9CBE0; --pos:#FF6B6B; --neg:#74C0FC; --wave:#A89BFF; --c1:#FFA94D; --c2:#69DB7C; --c3:#F783AC; --gap:#FF6B6B;
+  --grid:rgba(230,230,240,.07); --tick:rgba(230,230,240,.45); --pill:rgba(22,22,31,.93); --canvas:#12121A;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0E0E14; --surface:#16161F; --surface-2:#1C1C27; --ink:#E6E6F0; --muted:#9A9CB2; --line:#2B2C3A;
+  --accent:#A89BFF; --accent-ink:#0E0E14; --accent-soft:#25213F;
+  --atom:#C9CBE0; --pos:#FF6B6B; --neg:#74C0FC; --wave:#A89BFF; --c1:#FFA94D; --c2:#69DB7C; --c3:#F783AC; --gap:#FF6B6B;
+  --grid:rgba(230,230,240,.07); --tick:rgba(230,230,240,.45); --pill:rgba(22,22,31,.93); --canvas:#12121A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--ink);margin:0}
+body{font-family:var(--f-ui);font-size:15px;line-height:1.6}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-size:12px;letter-spacing:.14em;color:var(--muted);margin:0 0 4px}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.15;margin:0;font-weight:750}
+.lede{margin:6px 0 0;color:var(--muted);max-width:86ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 12px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
+.tab small{font-size:11.5px;color:var(--muted)}
+.tab:hover{border-color:var(--accent)}
+.tab[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;padding:10px 14px 8px;flex-wrap:wrap}
+.panel-head b{font-size:14px;font-weight:650}
+.panel-head span{font-size:12px;color:var(--muted)}
+.cv{position:relative;width:100%;background:var(--canvas)}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#aBox{aspect-ratio:2.5/1;min-height:240px}
+#bBox{aspect-ratio:1.3/1}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:13px;margin:0;color:var(--muted);font-weight:600;letter-spacing:.06em}
+.lesson h3{margin:0;font-size:17px}
+.lesson p{margin:0;font-size:14.5px}
+.lesson ul,.lesson ol{margin:0;padding-left:20px;font-size:14px}
+.lesson li+li{margin-top:3px}
+.chain{border-left:3px solid var(--accent);padding:6px 0 6px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.chain .q{font-family:"Times New Roman",Times,serif;font-size:16px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;overflow-x:auto;white-space:nowrap}
+.chain .q small{font-family:var(--f-ui);font-size:12px;color:var(--muted);margin-left:8px}
+.try{background:var(--accent-soft);border-radius:8px;padding:8px 12px;font-size:14px}
+.try b{color:var(--accent)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 20px;align-items:end}
+.field{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.field label{font-size:13.5px}
+.field output{font-family:var(--f-num);font-size:13px;font-weight:600}
+.field input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-size:14px;border-radius:8px;padding:7px 12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.read{font-family:var(--f-num);font-size:13.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;white-space:pre-wrap}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+.tip{position:fixed;z-index:50;max-width:min(340px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--accent);border-radius:8px;padding:9px 11px;font-size:13.5px;line-height:1.55;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.tip b{color:var(--accent)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.gloss div{border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--surface-2);font-size:13.5px}
+.gloss div b{display:block;color:var(--accent);margin-bottom:2px}
+details.theory{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+details.theory>summary{cursor:pointer;padding:14px 16px;font-weight:650;list-style:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+details.theory>summary::-webkit-details-marker{display:none}
+details.theory>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+details.theory[open]>summary::before{transform:rotate(45deg)}
+details.theory>summary span{font-weight:400;color:var(--muted);font-size:13px}
+.tb{padding:0 16px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px}
+.tb h3{font-size:15px;margin:0 0 6px}
+.tb p{margin:0 0 8px}
+.eq{font-family:"Times New Roman",Times,serif;font-size:17px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0 10px;overflow-x:auto;white-space:nowrap}
+@media (max-width:900px){.pair,.tb{grid-template-columns:minmax(0,1fr)} #aBox{aspect-ratio:1.6/1} .tab{flex:1 1 calc(50% - 8px)}}
+</style>
+</head>
+<body>
+<style>
+.ctab{border-collapse:collapse;font-size:12.5px;width:100%;margin:6px 0}
+.ctab th,.ctab td{border:1px solid var(--line);padding:2px 6px;text-align:center}
+.ctab th{background:var(--surface-2);color:var(--muted);font-weight:600}
+.log{font-size:12.5px;line-height:1.55;margin:4px 0 0 0;padding-left:1.2em}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">材料科学基础 · 张联盟(武汉理工)6.4 三元系统 · 6.4.1 组成表示法 · 6.4.2 浓度三角形的性质 · 6.4.3 三元相图的基本类型 · 交互演示</p>
+      <h1>三元相图:在三角形里追踪液相和固相</h1>
+      <p class="lede">三元凝聚系统 F = C − P + 1 = 4 − P,最多四相平衡,立体图是三棱柱,实际用的是投影到浓度三角形上的平面图。本页的投影图都能<b>拖动熔体组成点 M</b>:页面按背向线规则、杠杆规则和重心规则自动推出液相路程(绿)、固相路程(蓝),判断每段界线上是共熔还是转熔,在无变量点停下来做四相反应,同时算出每一刻各相的百分含量。</p>
+    </div>
+    <div class="tabs" role="group" aria-label="步骤" id="tabs"></div>
+  </header>
+
+  <section class="panel">
+    <div class="panel-head"><b id="aTitle"></b><span id="aSub"></span></div>
+    <div class="cv" id="aBox"><canvas id="cvA"></canvas></div>
+  </section>
+
+  <section class="pair">
+    <div class="panel">
+      <div class="panel-head"><b id="bTitle"></b><span id="bSub"></span></div>
+      <div class="cv" id="bBox"><canvas id="cvB"></canvas></div>
+    </div>
+    <div class="card lesson" id="lesson"></div>
+  </section>
+
+  <section class="card">
+    <h2>控制</h2>
+    <div class="ctl" id="ctl"></div>
+    <div class="btns" id="btns"></div>
+    <div class="read" id="read" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>名词解释(正文里带虚线下划线的词可以点开)</h2>
+    <div class="gloss" id="gloss"></div>
+  </section>
+
+  <details class="theory">
+    <summary>本页要点汇总<span>五条规则 · 三条判断规则 · 无变量点类型</span></summary>
+    <div class="tb">
+      <section><h3>浓度三角形的五条性质</h3><div class="eq">等含量规则:平行于一边的直线上,对面顶点组元含量相等
+等比例规则:顶点到对边的连线上,另两组元含量之比不变
+背向线规则:析出某顶点晶相时,液相沿该顶点与熔体点连线背离顶点移动
+杠杆规则:两物相混合,新组成点在两点连线上,质量与距离成反比
+重心规则:重心位置 M+N+Q=P;交叉位置 P+Q=M+N;共轭位置 P+Q+N=M</div></section>
+      <section><h3>分析三元相图的三条判断规则</h3><div class="eq">连线规则:界线(或延长线)与相应连线(或延长线)的交点是界线上的温度最高点
+切线规则:界线上一点的切线与相应连线交于连线内 → 共熔;交于延长线 → 转熔(远离交点的晶相被回吸)
+三角形规则:熔体组成点所在副三角形的三个顶点物质是结晶产物,三个初晶区所围的无变量点是结晶结束点</div></section>
+      <section><h3>三元无变量点</h3><div class="eq">低共熔点(三升点):在副三角形内重心位置,L ⇌ A + B + C,一定是结晶结束点
+单转熔点(双升点):交叉位置,L + A ⇌ D + C,视组成而定
+双转熔点(双降点):共轭位置,L + A + B ⇌ S,视组成而定
+过渡点、多晶转变点:无对应副三角形(三晶相组成点共线),一定不是结晶结束点</div></section>
+    </div>
+  </details>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2, PI = Math.PI;
+const GL = {
+  '浓度三角形': '每条边分为 100 等份的等边三角形,也叫组成三角形或吉布斯三角形;顶点是纯组元,边是二元系统,内部点是三元组成。',
+  '双线法': '过组成点 M 作两条边的平行线,与第三边相交,把第三边分成三段,三段长度就是三个组元的含量。',
+  '背向线规则': '熔体析出某顶点所代表的晶相时,液相组成沿该顶点与熔体组成点的连线向背离该顶点的方向移动。',
+  '重心规则': '处理四相平衡的规则,包括重心位置、交叉位置和共轭位置三种情况。',
+  '初晶区': '液相面在浓度三角形上的投影;熔体组成在某初晶区内,冷却时首先析出该区对应的晶相。',
+  '界线': '两个相邻液相面的交线及其投影,线上液相同时与两种晶相平衡,P = 3,F = 1。',
+  '三元低共熔点': '三个初晶区(三条界线)的交点,L ⇌ A + B + C,四相平衡,F = 0。',
+  '连线': '两个晶相组成点之间的连线(连结线)。',
+  '鞍形点': '连线与相应界线的交点 m:是连线上的温度最低点(该二元系统的低共熔点),又是界线上的温度最高点,也称范雷恩点。',
+  '连线规则': '界线(或其延长线)若与相应两晶相组成点的连线(或其延长线)相交,交点是界线上的温度最高点,温度随离开交点而下降。也称最高温度规则。',
+  '副三角形': '由与某三元无变量点平衡的三个晶相组成点连成的三角形,也叫分三元系统;每个副三角形相当于一个独立的最简单三元系统。',
+  '三角形规则': '原始熔体组成点所在三角形的三个顶点表示的物质为结晶产物,这三个物质的初晶区所包围的无变量点是结晶结束点。',
+  '切线规则': '过界线上各点作切线与相应两晶相组成点的连线相交:交点在连线内为共熔界线;在延长线上为转熔界线,远离交点的晶相被回吸;交点与某晶相组成点重合则为界线性质转变点。',
+  '单转熔点': '也叫双升点:位于对应副三角形外的交叉位置,L + A ⇌ D + C,回吸一种晶相。',
+  '双转熔点': '也叫双降点:位于对应副三角形外的共轭位置,L + A + B ⇌ S,回吸两种晶相。',
+  '穿相区': '转熔线上被回吸的晶相回吸完后只剩液相与一种晶相,F 由 1 变为 2,液相离开界线进入初晶区的现象。',
+  '过渡点': '周围三个初晶区对应的晶相组成点在一条直线上、没有对应副三角形的无变量点,进行化合物的形成或分解,液相只起介质作用。',
+  '多晶转变点': '多晶转变等温线与界线的交点,如 Aα ⇌ Aβ(L、C 在场);液相量不变,一定不是结晶结束点。',
+  '一致熔融化合物': '组成点在自己初晶区内的化合物(二元或三元)。',
+  '不一致熔融化合物': '组成点在自己初晶区外的化合物(二元或三元)。'
+};
+$('gloss').innerHTML = Object.entries(GL).map(([k, v]) => `<div><b>${k}</b>${v}</div>`).join('');
+const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; document.body.appendChild(tip);
+let tipFor = null;
+function showTip(el) { const t = el.dataset.t; tip.innerHTML = `<b>${t}</b><br>${GL[t] || ''}`; tip.hidden = false; const r = el.getBoundingClientRect(); const tw = tip.offsetWidth, th = tip.offsetHeight; let x = Math.min(window.innerWidth - tw - 12, Math.max(12, r.left)); let y = r.bottom + 6; if (y + th > window.innerHeight - 8) y = r.top - th - 6; tip.style.left = x + 'px'; tip.style.top = y + 'px'; tipFor = el; }
+document.addEventListener('mouseover', e => { const el = e.target.closest('.term'); if (el) showTip(el); });
+document.addEventListener('mouseout', e => { const el = e.target.closest('.term'); if (el && tipFor === el) { tip.hidden = true; tipFor = null; } });
+document.addEventListener('click', e => { const el = e.target.closest('.term'); if (el) { if (tipFor === el && !tip.hidden) { tip.hidden = true; tipFor = null; } else showTip(el); } else if (!e.target.closest('.tip')) { tip.hidden = true; tipFor = null; } });
+
+const T = (w, l) => `<span class="term" data-t="${w}">${l || w}</span>`;
+/* ================= 画布工具 ================= */
+let C = {};
+const VARS = ['bg','surface','surface-2','ink','muted','line','accent','atom','pos','neg','wave','c1','c2','c3','gap','grid','tick','pill','canvas','f-ui','f-num'];
+function readColors() { const cs = getComputedStyle(document.documentElement); VARS.forEach(v => C[v] = cs.getPropertyValue('--' + v).trim()); }
+const cvs = {}; let dpr = 1;
+function setup(id) { const c = $(id); cvs[id] = { c, g: c.getContext('2d'), w: 0, h: 0 }; new ResizeObserver(() => { const r = c.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2); Object.assign(cvs[id], { w: r.width, h: r.height }); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }).observe(c.parentElement); }
+['cvA', 'cvB'].forEach(setup);
+function begin(id) { const o = cvs[id]; o.g.setTransform(dpr, 0, 0, dpr, 0, 0); o.g.clearRect(0, 0, o.w, o.h); return o; }
+function arrow(g, x1, y1, x2, y2, col, lw = 2.2) {
+  const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return;
+  const a = Math.atan2(y2 - y1, x2 - x1), hs = Math.min(9, L * .45);
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = lw;
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2 - Math.cos(a) * hs * .8, y2 - Math.sin(a) * hs * .8); g.stroke();
+  g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - Math.cos(a - .45) * hs, y2 - Math.sin(a - .45) * hs); g.lineTo(x2 - Math.cos(a + .45) * hs, y2 - Math.sin(a + .45) * hs); g.closePath(); g.fill();
+}
+function pill(g, txt, x, y, col, align = 'center', size = 12) {
+  g.font = `600 ${size}px ${C['f-ui']}`; const tw = g.measureText(txt).width + 10, h = size + 7;
+  const x0 = align === 'center' ? x - tw / 2 : align === 'right' ? x - tw : x;
+  g.fillStyle = C.pill; g.beginPath(); g.roundRect ? g.roundRect(x0, y - h / 2, tw, h, 4) : g.rect(x0, y - h / 2, tw, h); g.fill();
+  g.fillStyle = col; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, x0 + 5, y + .5);
+}
+function txt(g, s, x, y, col, size = 12, align = 'center', base = 'middle', weight = 500) { g.font = `${weight} ${size}px ${C['f-ui']}`; g.fillStyle = col; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+// 通用坐标系
+function axes(g, W, H, o) {
+  const { x0, x1, y0, y1, L = 46, R = 14, T = 14, B = 30, xl = '', yl = '', xt = null } = o;
+  const pw = W - L - R, ph = H - T - B, X = x => L + (x - x0) / (x1 - x0) * pw, Y = y => T + ph - (y - y0) / (y1 - y0) * ph;
+  g.strokeStyle = C.grid; g.lineWidth = 1; g.font = `10.5px ${C['f-num']}`; g.fillStyle = C.muted;
+  const ys = niceStep((y1 - y0) / 5); g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let y = Math.ceil(y0 / ys) * ys; y <= y1 + 1e-9; y += ys) { g.beginPath(); g.moveTo(L, Y(y)); g.lineTo(L + pw, Y(y)); g.stroke(); g.fillText(+y.toFixed(2) + '', L - 5, Y(y)); }
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  if (xt) xt.forEach(([v, s]) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke(); g.fillText(s, X(v), T + ph + 5); });
+  else { const xs = niceStep((x1 - x0) / 6); for (let x = Math.ceil(x0 / xs) * xs; x <= x1 + 1e-9; x += xs) { g.beginPath(); g.moveTo(X(x), T); g.lineTo(X(x), T + ph); g.stroke(); g.fillText(+x.toFixed(2) + '', X(x), T + ph + 5); } }
+  g.strokeStyle = C.tick; g.beginPath(); g.moveTo(L, T); g.lineTo(L, T + ph); g.lineTo(L + pw, T + ph); g.stroke();
+  g.fillStyle = C.muted; g.font = `11px ${C['f-ui']}`; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(yl, L + 5, T + 2);
+  g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(xl, L + pw - 4, T + ph - 3);
+  return { X, Y, L, T, pw, ph };
+}
+function curve(g, fn, a, b, X, Y, col, lw = 2, dash = [], n = 300) { g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, y = fn(x); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); } g.stroke(); g.setLineDash([]); }
+
+
+const P = { t: 0, pa: 40, pb: 30, md1: 1, rl: 0, mr: 0.5, v4: 0, sub5: 1, k9: 0, k10: 0, sp: 1 };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+function dot(g, x, y, r, col) { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+// ---------- 几何 ----------
+const TA = [0, 0], TB = [1, 0], TC = [0.5, Math.sqrt(3) / 2], H3 = Math.sqrt(3) / 2;
+const add = (a, b) => [a[0] + b[0], a[1] + b[1]], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], mul = (a, k) => [a[0] * k, a[1] * k];
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), lerp2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const norm = a => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; }, cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+const fromABC = (a, b, c) => [b + 0.5 * c, H3 * c];
+function bary(p) { const c = p[1] / H3, b = p[0] - 0.5 * c; return [1 - b - c, b, c]; }
+function triBary(p, X, Y, Z) { const d = cross(sub(Y, X), sub(Z, X)); const l1 = cross(sub(Y, p), sub(Z, p)) / d, l2 = cross(sub(Z, p), sub(X, p)) / d; return [l1, l2, 1 - l1 - l2]; }
+function segHit(p, p2, q, q2) { const r = sub(p2, p), s = sub(q2, q), d = cross(r, s); if (Math.abs(d) < 1e-12) return null; const qp = sub(q, p), t = cross(qp, s) / d, u = cross(qp, r) / d; return (t > 1e-9 && t <= 1 + 1e-9 && u >= -1e-9 && u <= 1 + 1e-9) ? { t, u } : null; }
+function lineU(L, M, X, Y) { const r = sub(M, L), s = sub(Y, X), d = cross(r, s); if (Math.abs(d) < 1e-10) return null; return cross(sub(X, L), r) / d; }
+function pip(poly, p) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if (((yi > p[1]) !== (yj > p[1])) && (p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi)) c = !c; } return c; }
+const pct = v => (v * 100).toFixed(1) + '%';
+const comp = p => { const [a, b, c] = bary(p); return `A ${pct(a)},B ${pct(b)},C ${pct(c)}`; };
+// ---------- 析晶路程引擎 ----------
+function fieldAt(D, M) { for (const k in D.F) if (pip(D.F[k], M)) return k; return null; }
+function newSim(D, M) { const X = fieldAt(D, M); const s = { mode: X ? 'field' : 'done', L: M.slice(), Sd: X ? D.V[X].slice() : M.slice(), X, bd: -1, last: -1, w: X ? { [X]: 1 } : {}, log: [], Lt: [M.slice()], St: [X ? D.V[X].slice() : M.slice()], steps: 0, nat: '', fin: false };
+  s.log.push(X ? ['L', `M 在 ${X} 初晶区:L → ${X}(P = 2,F = 2),液相沿 ${X}M 射线背离 ${X}`] : ['L', '请把 M 拖进三角形内部']); return s; }
+function amts(D, M, s) { let Lf; if (s.fin) Lf = 0; else { const dl = dist(s.L, s.Sd); Lf = dl < 1e-9 ? 1 : clamp(dist(M, s.Sd) / dl, 0, 1); } return [['L', Lf]].concat(Object.entries(s.w).filter(e => e[1] > 1e-4).map(([n, f]) => [n, (1 - Lf) * f])); }
+function invAt(D, pt) { for (const k in D.I) if (dist(D.I[k].pt, pt) < 1e-6) return k; return null; }
+function simStep(D, M, s, ds) {
+  if (s.mode === 'done') return;
+  if (s.mode === 'field') { const v = norm(sub(s.L, D.V[s.X])), nL = add(s.L, mul(v, ds)); let best = null;
+    D.Bd.forEach((b, i) => { if (i === s.last || (b.X !== s.X && b.Y !== s.X)) return; const h = segHit(s.L, nL, b.p, b.q); if (h && (!best || h.t < best.t)) best = { t: h.t, i, u: h.u }; });
+    if (best) { const b = D.Bd[best.i]; s.L = lerp2(b.p, b.q, best.u); s.mode = 'bd'; s.bd = best.i; s.steps = 0; s.nat = '';
+      if (best.u > 1 - 1e-6 && invAt(D, b.q)) { s.L = b.q.slice(); s.mode = 'inv'; s.inv = invAt(D, b.q); s.log.push(['L', `液相直接到达 ${s.inv}`]); }
+      else s.log.push(['L', `液相到达界线(${b.X}、${b.Y} 两初晶区之间)`]); }
+    else { s.L = nL; if (Math.min(...bary(s.L)) < 0) { s.mode = 'done'; } }
+    s.Lt.push(s.L.slice()); s.St.push(s.Sd.slice()); return; }
+  if (s.mode === 'bd') { const b = D.Bd[s.bd], X = D.V[b.X], Y = D.V[b.Y]; const before = amts(D, M, s); let arrive = false; const d = dist(s.L, b.q);
+    if (d <= ds) { s.L = b.q.slice(); arrive = true; } else s.L = add(s.L, mul(norm(sub(b.q, s.L)), ds));
+    const u = lineU(s.L, M, X, Y); s.steps++;
+    if (u === null) { s.mode = 'done'; s.fin = true; s.log.push(['L', '组成在连线上:液相停在鞍形点,结晶在此结束(二元低共熔)']); return; }
+    if (u >= 1) { s.Sd = Y.slice(); s.w = { [b.Y]: 1 }; s.mode = 'field'; s.last = s.bd; s.X = b.Y; s.log.push(['S', `${b.X} 被回吸完(转熔结束,结晶未结束)`]); s.log.push(['L', `液相离开界线进入 ${b.Y} 初晶区(${T('穿相区')}):L → ${b.Y}`]); }
+    else if (u <= 0 && s.steps > 2) { s.Sd = X.slice(); s.w = { [b.X]: 1 }; s.mode = 'field'; s.last = s.bd; s.X = b.X; s.log.push(['S', `${b.Y} 被回吸完(转熔结束,结晶未结束)`]); s.log.push(['L', `液相离开界线进入 ${b.X} 初晶区(${T('穿相区')}):L → ${b.X}`]); }
+    else { const uu = clamp(u, 0, 1); s.Sd = lerp2(X, Y, uu); s.w = { [b.X]: 1 - uu, [b.Y]: uu };
+      if (s.steps > 1) { const after = amts(D, M, s), g = n => (after.find(e => e[0] === n) || [0, 0])[1] - (before.find(e => e[0] === n) || [0, 0])[1]; const dx = g(b.X), dy = g(b.Y); let nat;
+        if (dx < -1e-7) nat = `L + ${b.X} → ${b.Y}(转熔,回吸 ${b.X})`; else if (dy < -1e-7) nat = `L + ${b.Y} → ${b.X}(转熔,回吸 ${b.Y})`; else nat = `L → ${b.X} + ${b.Y}(共熔,P = 3,F = 1)`;
+        if (nat !== s.nat) { s.nat = nat; s.log.push(['L', '沿界线:' + nat]); } }
+      if (arrive) { const k = invAt(D, b.q); if (k) { s.mode = 'inv'; s.inv = k; s.log.push(['L', `到达 ${k}:${D.I[k].eq}(P = 4,F = 0,温度、液相组成不变)`]); } else { const j = D.Bd.findIndex(c => dist(c.p, b.q) < 1e-6 && c.X === b.X && c.Y === b.Y); if (j >= 0) s.bd = j; else s.mode = 'done'; } } }
+    s.Lt.push(s.L.slice()); s.St.push(s.Sd.slice()); return; }
+  if (s.mode === 'inv') { const I = D.I[s.inv], tri = I.ph.map(n => D.V[n]), bM = triBary(M, ...tri), inside = Math.min(...bM) >= -1e-9, step = ds * 0.7, old = s.Sd.slice();
+    const dd = dist(s.Sd, M); let nS = dd <= step ? M.slice() : add(s.Sd, mul(norm(sub(M, s.Sd)), step));
+    const bo = triBary(old, ...tri), bn = triBary(nS, ...tri); let k = -1; if (!inside) { bn.forEach((v, i) => { if (v < -1e-9 && bo[i] >= -1e-9 && (k < 0 || v < bn[k])) k = i; }); }
+    if (k >= 0) { const f = bo[k] / (bo[k] - bn[k]); s.Sd = lerp2(old, nS, f); const gone = I.ph[k], rem = I.ph.filter((_, i) => i !== k);
+      const j = D.Bd.findIndex(b => dist(b.p, I.pt) < 1e-6 && ((b.X === rem[0] && b.Y === rem[1]) || (b.X === rem[1] && b.Y === rem[0])));
+      s.log.push(['S', `${gone} 被回吸完,固相点到达三角形 ${rem.join('')} 边(转熔结束,结晶未结束)`]);
+      if (j >= 0) { s.mode = 'bd'; s.bd = j; s.steps = 0; s.nat = ''; const b = D.Bd[j]; const u = clamp(lineU(s.L, M, D.V[b.X], D.V[b.Y]) ?? 0, 0, 1); s.w = { [b.X]: 1 - u, [b.Y]: u }; s.log.push(['L', `液相离开 ${s.inv},沿 ${b.X}、${b.Y} 之间的界线降温`]); } else { s.mode = 'done'; } }
+    else { s.Sd = nS; const w = triBary(s.Sd, ...tri); s.w = {}; I.ph.forEach((n, i) => s.w[n] = Math.max(0, w[i])); if (dist(s.Sd, M) < 1e-9) { s.mode = 'done'; s.fin = true; s.log.push(['S', `液相在 ${s.inv} 消失,结晶结束;产物 ${I.ph.join(' + ')}`]); } }
+    s.Lt.push(s.L.slice()); s.St.push(s.Sd.slice()); }
+}
+// ---------- 绘图 ----------
+const FC = { A: '#D0EBFF', B: '#FFE8CC', C: '#D3F9D8', S: '#F3D9FA', 'Aα': '#A5D8FF', 'Aβ': '#D0EBFF', SAB: '#FFF3BF' };
+const PC = { L: '#2B8A3E', A: '#1C7ED6', B: '#E67700', C: '#5C940D', S: '#9C36B5' };
+let TM = null;
+function tmap(o, k) { const s = Math.min(o.w - 80, (o.h - 50) / H3) * (k || 1), x0 = (o.w - s) / 2, y0 = o.h - 26; return { s, f: p => [x0 + p[0] * s, y0 - p[1] * s], inv: (x, y) => [(x - x0) / s, (y0 - y) / s] }; }
+function pathT(g, F, pts, close) { g.beginPath(); pts.forEach((p, i) => { const q = F(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); if (close) g.closePath(); }
+function head(g, F, p, dir, col) { const q = F(p), d = norm([dir[0], -dir[1]]), n = [-d[1], d[0]], L = 9; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(q[0] - d[0] * L + n[0] * 5, q[1] - d[1] * L + n[1] * 5); g.lineTo(q[0], q[1]); g.lineTo(q[0] - d[0] * L - n[0] * 5, q[1] - d[1] * L - n[1] * 5); g.stroke(); }
+function arrowOn(g, F, p, q, dbl, col) { const d = sub(q, p), m = lerp2(p, q, 0.55); head(g, F, m, d, col); if (dbl) head(g, F, add(m, mul(norm(d), -0.025)), d, col); }
+function drawTern(o, D, st, opt = {}) { const g = o.g, m = tmap(o); TM = m; const F = m.f;
+  for (const k in D.F) { g.fillStyle = FC[k] || '#E9ECEF'; g.globalAlpha = .6; pathT(g, F, D.F[k], true); g.fill(); g.globalAlpha = 1; }
+  if (D.iso) for (const k in D.F) { const v = D.V[k]; [0.35, 0.7].forEach(t => { g.strokeStyle = C.muted; g.lineWidth = .9; g.setLineDash([2, 3]); pathT(g, F, D.F[k].filter(p => dist(p, v) > 1e-6).map(p => lerp2(v, p, t))); g.stroke(); g.setLineDash([]); }); }
+  (D.extraFill || []).forEach(([pts, col]) => { g.fillStyle = col; g.globalAlpha = .5; pathT(g, F, pts, true); g.fill(); g.globalAlpha = 1; g.strokeStyle = C.ink; g.lineWidth = 1.4; g.stroke(); });
+  g.strokeStyle = C.ink; g.lineWidth = 2; pathT(g, F, [TA, TB, TC], true); g.stroke();
+  if (opt.sub && D.tris) D.tris.forEach((t, i) => { g.strokeStyle = ['#E03131', '#7048E8', '#0B7285'][i % 3]; g.lineWidth = 1.6; g.setLineDash([7, 4]); pathT(g, F, t.map(n => D.V[n]), true); g.stroke(); g.setLineDash([]); });
+  (D.joins || []).forEach(([a, b]) => { g.strokeStyle = C.muted; g.setLineDash([5, 4]); g.lineWidth = 1.2; pathT(g, F, [D.V[a], D.V[b]]); g.stroke(); g.setLineDash([]); });
+  D.Bd.forEach(b => { g.strokeStyle = C.ink; g.lineWidth = 2; pathT(g, F, [b.p, b.q]); g.stroke(); if (b.per === 'mix') { arrowOn(g, F, b.p, b.n, true, C.ink); arrowOn(g, F, b.n, b.q, false, C.ink); } else arrowOn(g, F, b.p, b.q, !!b.per, C.ink); });
+  (D.dash || []).forEach(([pts, col]) => { g.strokeStyle = col || C.gap; g.lineWidth = 1.8; g.setLineDash([6, 4]); pathT(g, F, pts); g.stroke(); g.setLineDash([]); });
+  for (const k in D.F) { const pp = D.F[k], c = D.FL && D.FL[k] ? D.FL[k] : [pp.reduce((s, q) => s + q[0], 0) / pp.length, pp.reduce((s, q) => s + q[1], 0) / pp.length], q = F(c); g.strokeStyle = C.ink; g.lineWidth = 1.2; g.beginPath(); g.arc(q[0], q[1], 11, 0, TAU); g.stroke(); txt(g, k, q[0], q[1], C.ink, 12, 'center', 'middle', 700); }
+  [['A', TA, 'right', 'top'], ['B', TB, 'left', 'top'], ['C', TC, 'center', 'bottom']].forEach(([n, p, al, bl]) => { const q = F(p); txt(g, n, q[0] + (al === 'right' ? -6 : al === 'left' ? 6 : 0), q[1] + (bl === 'top' ? 4 : -6), C.ink, 15, al, bl, 700); });
+  for (const k in D.V) if (!'ABC'.includes(k) || k.length > 1) { const q = F(D.V[k]); dot(g, q[0], q[1], 5, PC.S); txt(g, k, q[0] + 7, q[1] - 6, PC.S, 13, 'left', 'bottom', 700); }
+  (D.lab || []).forEach(([p, s, dx = 6, dy = -5]) => { const q = F(p); dot(g, q[0], q[1], 3, C.ink); txt(g, s, q[0] + dx, q[1] + dy, C.ink, 12, dx < 0 ? 'right' : 'left', 'bottom', 700); });
+  if (!st) return F; const s = st.s, M = st.M;
+  if (s) { g.strokeStyle = PC.L; g.lineWidth = 3; pathT(g, F, s.Lt); g.stroke(); g.strokeStyle = '#1C7ED6'; g.lineWidth = 3; pathT(g, F, s.St); g.stroke();
+    g.strokeStyle = C.muted; g.lineWidth = 1.3; g.setLineDash([4, 3]); pathT(g, F, [s.Sd, s.L]); g.stroke(); g.setLineDash([]);
+    if (s.mode === 'bd') { const b = D.Bd[s.bd], X = D.V[b.X], Y = D.V[b.Y], u = lineU(s.L, add(s.L, sub(b.q, b.p)), X, Y); if (u !== null && Math.abs(u) < 6) { const Q = lerp2(X, Y, u); g.strokeStyle = '#E03131'; g.lineWidth = 1.2; g.setLineDash([2, 3]); pathT(g, F, [s.L, Q]); g.stroke(); if (u < 0 || u > 1) { pathT(g, F, [u < 0 ? X : Y, Q]); g.stroke(); } g.setLineDash([]); const q = F(Q); dot(g, q[0], q[1], 4, '#E03131'); txt(g, u >= 0 && u <= 1 ? '切线交点在连线内 → 共熔' : '切线交点在延长线上 → 转熔', q[0] + 6, q[1] + 4, '#E03131', 11.5, 'left', 'top', 700); } }
+    const ql = F(s.L), qs = F(s.Sd); dot(g, ql[0], ql[1], 6, PC.L); dot(g, qs[0], qs[1], 6, '#1C7ED6'); }
+  const qm = F(M); dot(g, qm[0], qm[1], 7, C.gap); txt(g, 'M', qm[0] + 8, qm[1] - 6, C.gap, 14, 'left', 'bottom', 700); return F; }
+function drawAmts(o, D, st) { const g = o.g, W = o.w, H = o.h; if (!st.s) return; const a = amts(D, st.M, st.s); let x = 12; const bw = W - 24;
+  a.forEach(([n, f]) => { const w = bw * f; g.fillStyle = PC[n] || '#868E96'; g.globalAlpha = .75; g.fillRect(x, 12, w, 32); g.globalAlpha = 1; if (w > 44) txt(g, `${n} ${(f * 100).toFixed(1)}%`, x + w / 2, 28, '#fff', 12.5, 'center', 'middle', 700); x += w; });
+  txt(g, `M:${comp(st.M)}`, 12, 54, C.muted, 12, 'left', 'top', 700);
+  const lg = st.s.log.slice(-9); lg.forEach(([k, t], i) => txt(g, `${k === 'L' ? '液' : '固'} ${t.replace(/<[^>]+>/g, '')}`, 12, 76 + i * 19, k === 'L' ? PC.L : '#1C7ED6', 12, 'left', 'top', 600)); }
+function subTri(D, M) { for (const t of D.tris || []) { const b = triBary(M, ...t.map(n => D.V[n])); if (Math.min(...b) >= -1e-9) return t; } return null; }
+function simHTML(D, st) { const s = st.s; if (!s) return ''; const t = subTri(D, st.M), X = fieldAt(D, st.M);
+  return `<p class="read-now"><b>熔体 M</b>:${comp(st.M)};位于 ${X || '?'} 初晶区${t ? `,副三角形 △${t.join('')} 内 → 按三角形规则产物应为 ${t.join(' + ')}` : ''}。</p><ol class="log">${s.log.map(([k, x]) => `<li><b>${k === 'L' ? '液相' : '固相'}</b>:${x}</li>`).join('')}</ol>`; }
+function ternStep(cfg) {
+  const st = { tab: cfg.tab, aT: cfg.aT, aS: cfg.aS || '拖动红点 M;绿 = 液相路程,蓝 = 固相路程,灰虚线 = 杠杆(固相点 – M – 液相点),红虚线 = 切线规则', bT: cfg.bT || '各相含量(杠杆规则)与析晶过程', bS: '下方按顺序记录每一步发生的过程', M: cfg.M.slice(), s: null, run: false,
+    ctl: cfg.ctl || [], btn: [['从头冷却析晶', () => st.reset(true)]].concat((cfg.pre || []).map(([l, p]) => [l, () => { st.M = p.slice(); st.reset(true); }])),
+    reset(run) { st.s = newSim(cfg.D(), st.M); st.run = !!run; refreshLesson(); },
+    enter() { st.reset(true); },
+    tick(dt) { if (!st.run || !st.s) return; const D = cfg.D(), n0 = st.s.log.length; for (let k = 0; k < Math.round(14 * P.sp); k++) { if (st.s.mode === 'done') { st.run = false; break; } simStep(D, st.M, st.s, 0.0016); } if (st.s.log.length !== n0) refreshLesson(); },
+    drag(x, y) { if (!TM) return; const p = TM.inv(x, y); if (Math.min(...bary(p)) < 0.003) return; st.M = p; st.reset(true); },
+    lesson: () => cfg.lesson() + simHTML(cfg.D(), st),
+    drawA(o) { const D = cfg.D(); if (cfg.altA && cfg.altA(o, D, st)) return; drawTern(o, D, st, { sub: cfg.sub ? cfg.sub() : false }); if (cfg.extraA) cfg.extraA(o, D, st); },
+    drawB(o) { drawAmts(o, cfg.D(), st); } };
+  return st;
+}
+const STEPS = [];
+
+// ① 组成表示法
+STEPS.push({
+  tab: ['① 组成表示法', '浓度三角形 · 双线法'], aT: '浓度三角形:拖动组成点 M', aS: '三条边各分 100 等份;a + b + c = 100%', bT: '组成条形图', bS: '越靠近某顶点,该组元越多',
+  ctl: [['md1', '读法', 0, 1, 1, v => v ? '双线法(过 M 作 AC、BC 的平行线)' : '平行线法(过 M 作三边的平行线)'], ['pa', 'A 含量 / %', 0, 100, 1, v => v + '%'], ['pb', 'B 含量 / %', 0, 100, 1, v => v + '%']],
+  M() { let a = P.pa / 100, b = P.pb / 100; if (a + b > 1) b = 1 - a; return fromABC(a, b, 1 - a - b); },
+  drag(x, y) { if (!TM) return; const p = TM.inv(x, y), [a, b, c] = bary(p); if (Math.min(a, b, c) < 0) return; P.pa = Math.round(a * 100); P.pb = Math.round(b * 100); syncCtl(); refreshLesson(); },
+  lesson() { const M = this.M(), [a, b, c] = bary(M); return `<h3>① 三元系统组成表示法</h3>
+<p>三元系统 C = 3,凝聚系统相律 F = C − P + 1 = 4 − P:P 最小为 1 时 F 最大为 3(温度和任意两个组元的浓度);F = 0 时 P 最大为 4,即<b>最多四相平衡共存</b>,四相平衡时为无变量过程。三个变量用平面图无法表示,所以三元相图用<b>三棱柱</b>表示:底面三角形表示组成,高是温度。</p>
+<div class="chain"><div>组成用每条边分 100 等份的等边三角形表示,叫${T('浓度三角形')}(组成三角形、吉布斯三角形)。三个顶点是三个纯组元(含量 100%);每条边表示一个二元系统;三角形内任一点表示一个三元组成。</div>
+<div><b>平行线法</b>:经 M 引三条线分别平行于三边,构成三个等边小三角形,九条边之和正好等于大三角形三边之和,而且 a + b + c = AB = BC = AC。所以三角形内任一点对应的三个小三角形边长 a、b、c 之和是定值,可用来表示 A、B、C 的含量。</div>
+<div><b>${T('双线法')}</b>(图 6.63):经 M 作 AC 和 BC 的平行线与第三边 AB 交于 D、E,把 AB 分成三段:远离 A 顶点的一段 a = BE 代表 A%,远离 B 的一段 b = AD 代表 B%,中间一段 c = DE 代表对面顶点 C 的含量。反之已知组成(如 A 50%、B 30%、C 20%),在 AB 上取 BE = 50%、AD = 30%、DE = 20%,过 D、E 分别作 AC、BC 的平行线,交点即 M。</div>
+<div>组成点越靠近某顶点,该顶点组元的含量越高。组成可用 wt%、mol% 或摩尔分数,但<b>一个相图中不能同时使用两种浓度单位</b>。</div></div>
+<p class="read-now"><b>当前 M</b>:A = ${pct(a)},B = ${pct(b)},C = ${pct(c)},合计 100%。</p>`; },
+  drawA(o) { const g = o.g, m = tmap(o); TM = m; const F = m.f, M = this.M(), [a, b, c] = bary(M);
+    g.strokeStyle = C.line; g.lineWidth = .6; for (let i = 1; i < 10; i++) { const t = i / 10; pathT(g, F, [fromABC(t, 1 - t, 0), fromABC(t, 0, 1 - t)]); g.stroke(); pathT(g, F, [fromABC(1 - t, t, 0), fromABC(0, t, 1 - t)]); g.stroke(); pathT(g, F, [fromABC(1 - t, 0, t), fromABC(0, 1 - t, t)]); g.stroke(); }
+    g.strokeStyle = C.ink; g.lineWidth = 2; pathT(g, F, [TA, TB, TC], true); g.stroke();
+    const Dp = [M[0] - M[1] / Math.sqrt(3), 0], Ep = [M[0] + M[1] / Math.sqrt(3), 0];
+    if (P.md1) { [[Dp, '#1C7ED6'], [Ep, '#E67700']].forEach(([q, col]) => { g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([5, 4]); pathT(g, F, [M, q]); g.stroke(); g.setLineDash([]); });
+      const seg = (p, q, col, lab) => { g.strokeStyle = col; g.lineWidth = 6; g.globalAlpha = .7; pathT(g, F, [p, q]); g.stroke(); g.globalAlpha = 1; const mm = F(lerp2(p, q, .5)); txt(g, lab, mm[0], mm[1] + 12, col, 13, 'center', 'top', 700); };
+      seg(TA, Dp, '#E67700', `b = AD = B% = ${pct(b)}`); seg(Dp, Ep, '#2B8A3E', `c = DE = ${pct(c)}`); seg(Ep, TB, '#1C7ED6', `a = BE = ${pct(a)}`);
+      [[Dp, 'D'], [Ep, 'E']].forEach(([q, n]) => { const s = F(q); txt(g, n, s[0], s[1] - 6, C.ink, 13, 'center', 'bottom', 700); }); }
+    else { const lines = [[fromABC(a, 1 - a, 0), fromABC(a, 0, 1 - a), '#1C7ED6', `a = ${pct(a)}`], [fromABC(1 - b, b, 0), fromABC(0, b, 1 - b), '#E67700', `b = ${pct(b)}`], [fromABC(1 - c, 0, c), fromABC(0, 1 - c, c), '#2B8A3E', `c = ${pct(c)}`]];
+      lines.forEach(([p, q, col, l]) => { g.strokeStyle = col; g.lineWidth = 2; pathT(g, F, [p, q]); g.stroke(); const s = F(q); txt(g, l, s[0] - 6, s[1], col, 12.5, 'right', 'middle', 700); }); }
+    [['A', TA, -8, 10], ['B', TB, 8, 10], ['C', TC, 0, -10]].forEach(([n, p, dx, dy]) => { const q = F(p); txt(g, n, q[0] + dx, q[1] + dy, C.ink, 15, 'center', 'middle', 700); });
+    const q = F(M); dot(g, q[0], q[1], 7, C.gap); txt(g, 'M', q[0] + 8, q[1] - 6, C.gap, 14, 'left', 'bottom', 700); },
+  drawB(o) { const g = o.g, W = o.w, [a, b, c] = bary(this.M()); [['A', a, '#1C7ED6'], ['B', b, '#E67700'], ['C', c, '#2B8A3E']].forEach(([n, v, col], i) => { const y = 30 + i * 46; txt(g, n, 14, y, col, 15, 'left', 'middle', 700); g.fillStyle = C['surface-2'] || '#eee'; g.fillRect(40, y - 12, W - 110, 24); g.fillStyle = col; g.fillRect(40, y - 12, (W - 110) * v, 24); txt(g, pct(v), W - 14, y, col, 13, 'right', 'middle', 700); }); }
+});
+
+// ② 浓度三角形的性质
+STEPS.push({
+  tab: ['② 浓度三角形的性质', '等含量 · 等比例 · 背向线 · 杠杆'], aT: '', aS: '拖动红点 M(杠杆规则下拖动最近的 M 或 N)', bT: '定量关系', bS: '',
+  M: [0.45, 0.3], N: [0.75, 0.15], f: 0,
+  ctl: [['rl', '规则', 0, 3, 1, v => ['等含量规则', '等比例规则', '背向线规则', '杠杆规则'][v]], ['mr', '杠杆:M 的质量分数 m/(m+n)', 0.05, 0.95, 0.05, v => (+v).toFixed(2)]],
+  btn: [['背向线:重新析出 C', function () { STEPS[1].f = 0; }]],
+  tick(dt) { if (P.rl === 2) { const cM = bary(this.M)[2]; this.f = Math.min(cM * 0.999, this.f + dt * 0.12); } },
+  drag(x, y) { if (!TM) return; const p = TM.inv(x, y); if (Math.min(...bary(p)) < 0.003) return; if (P.rl === 3 && dist(p, this.N) < dist(p, this.M)) this.N = p; else this.M = p; this.f = 0; refreshLesson(); },
+  lesson() { const M = this.M, [a, b, c] = bary(M); const Dp = lerp2(TC, M, 1 / (1 - c)); return `<h3>② 浓度三角形的性质(6.4.2)</h3>
+<div class="chain"><div><b>(1)等含量规则</b>(图 6.64):平行于一条边的直线上所有点的组成中,含对面顶点组元的量相等。平行于 AB 的 MN 线上 Q、P、R 各点含 C 都是 c%,变化的只是 A、B 的含量。</div>
+<div><b>(2)等比例规则</b>(图 6.65):从某顶点向对边作射线,线上各点含其他两组元的量之比不变。CD 线上 A : B = BD : AD。<b>证明</b>:在 CD 上任取 O,过 O 作 MN ∥ AB、OE ∥ AC、OF ∥ BC,则 BF = a、AE = b,a/b = BF/AE = NO/MO;由 △CNO ∽ △CBD、△CMO ∽ △CAD 得 CO/CD = NO/BD = MO/AD,所以 NO/MO = BD/AD,即 a/b = BD/AD = 定值。</div>
+<div><b>(3)${T('背向线规则')}</b>(图 6.66):由等比例规则推知,熔体冷却析出某顶点组元的晶体时,液相中该组元不断减少,其他两组元之比不变,液相组成必定沿该顶点与熔体组成点的连线<b>向背离该顶点的方向</b>移动,析出越多移动越远。这在分析析晶路程时非常重要。</div>
+<div><b>(4)杠杆规则</b>(图 6.67):两个已知组成的混合物(或相)M、N(质量 m、n)混合成新混合物 P,P 一定在 MN 连线上且在两点之间,<b>m/n = PN/MP</b>。<b>证明</b>:过 M、N、P 作 BC 的平行线交 AB 于 M′、N′、P′,M′B、N′B、P′B 分别是三者中 A 的含量 a₁、a₂、x;A 守恒:m·a₁ + n·a₂ = (m + n)x ⇒ m/n = (x − a₂)/(a₁ − x) = QR/MQ;在 △MNR 中 MP : PN = MQ : QR,所以 m/n = PN/MP。设 p = m + n,则 m/p = PN/MN,n/p = MP/MN。<b>推论</b>:一相分解为两相时,两相组成点必在原始组成点两侧,三点共线。</div></div>
+<p class="read-now">${['M 的 C 含量 = ' + pct(c) + ',线上任意点都一样', `A : B = ${(a / b).toFixed(3)} = BD : AD(D 在 AB 上 ${pct(Dp[0])} 处)`, `已析出 C 占原熔体的 ${pct(this.f)};液相 ${comp(lerp2(M, M, 0))} → ${comp(mul(sub(M, mul(TC, this.f)), 1 / (1 - this.f)))}`, `P = ${comp(lerp2(this.N, this.M, P.mr))};m/n = ${(P.mr / (1 - P.mr)).toFixed(2)} = PN/MP`][P.rl]}</p>`; },
+  drawA(o) { const g = o.g, m = tmap(o); TM = m; const F = m.f, M = this.M, [a, b, c] = bary(M); $('aTitle').textContent = ['等含量规则(图 6.64)', '等比例规则(图 6.65)', '背向线规则(图 6.66)', '杠杆规则(图 6.67)'][P.rl];
+    g.strokeStyle = C.ink; g.lineWidth = 2; pathT(g, F, [TA, TB, TC], true); g.stroke(); [['A', TA, -8, 10], ['B', TB, 8, 10], ['C', TC, 0, -10]].forEach(([n, p, dx, dy]) => { const q = F(p); txt(g, n, q[0] + dx, q[1] + dy, C.ink, 15, 'center', 'middle', 700); });
+    const lbl = (p, s, col) => { const q = F(p); dot(g, q[0], q[1], 5, col); txt(g, s, q[0] + 7, q[1] - 5, col, 12.5, 'left', 'bottom', 700); };
+    if (P.rl === 0) { const p1 = fromABC(1 - c, 0, c), p2 = fromABC(0, 1 - c, c); g.strokeStyle = '#2B8A3E'; g.lineWidth = 2.4; pathT(g, F, [p1, p2]); g.stroke(); [0.2, 0.5, 0.8].forEach((t, i) => lbl(lerp2(p1, p2, t), ['Q', 'P', 'R'][i] + `(C ${pct(c)})`, '#2B8A3E')); }
+    if (P.rl === 1) { const Dp = lerp2(TC, M, 1 / (1 - c)); g.strokeStyle = '#7048E8'; g.lineWidth = 2.4; pathT(g, F, [TC, Dp]); g.stroke(); lbl(Dp, 'D', '#7048E8'); [0.3, 0.7].forEach(t => { const q = lerp2(TC, Dp, t), [x, y] = bary(q); lbl(q, `A:B = ${(x / y).toFixed(2)}`, '#7048E8'); }); }
+    if (P.rl === 2) { const Dp = lerp2(TC, M, 1 / (1 - c)); g.strokeStyle = C.muted; g.setLineDash([4, 4]); pathT(g, F, [TC, Dp]); g.stroke(); g.setLineDash([]); const L = mul(sub(M, mul(TC, this.f)), 1 / (1 - this.f)); g.strokeStyle = PC.L; g.lineWidth = 3.4; pathT(g, F, [M, L]); g.stroke(); const q = F(L); dot(g, q[0], q[1], 7, PC.L); txt(g, '液相 L', q[0] + 8, q[1], PC.L, 13, 'left', 'middle', 700); const cq = F(TC); dot(g, cq[0], cq[1], 8, '#5C940D'); txt(g, '析出 C', cq[0] + 10, cq[1] + 12, '#5C940D', 12, 'left', 'top', 700); }
+    if (P.rl === 3) { const N = this.N, Pp = lerp2(N, M, P.mr); g.strokeStyle = C.gap; g.lineWidth = 2.4; pathT(g, F, [M, N]); g.stroke(); lbl(N, 'N(质量 n)', '#E67700'); lbl(Pp, 'P = M + N', '#7048E8'); const r = 6 + 10 * P.mr, rn = 6 + 10 * (1 - P.mr), qm = F(M), qn = F(N); g.globalAlpha = .3; dot(g, qm[0], qm[1], r, C.gap); dot(g, qn[0], qn[1], rn, '#E67700'); g.globalAlpha = 1; }
+    const q = F(M); dot(g, q[0], q[1], 7, C.gap); txt(g, P.rl === 3 ? 'M(质量 m)' : 'M', q[0] + 8, q[1] - 6, C.gap, 14, 'left', 'bottom', 700); },
+  drawB(o) { const g = o.g, W = o.w, H = o.h, [a, b, c] = bary(this.M); const lines = [[`沿平行于 AB 的线:C 恒为 ${pct(c)}`, 'A、B 此消彼长'], [`沿 CD 线:A : B 恒为 ${(a / b).toFixed(3)}`, 'C 从 100% 降到 0'], [`析出 C 的比例 f = ${pct(this.f)}`, `液相 = (M − f·C)/(1 − f),当 f = c_M = ${pct(c)} 时液相到达 AB 边`], [`m/(m+n) = ${(+P.mr).toFixed(2)} → MP : PN = ${(1 - P.mr).toFixed(2)} : ${(+P.mr).toFixed(2)}`, '质量大的一方离 P 近']][P.rl]; txt(g, lines[0], 14, H * 0.35, C.ink, 14, 'left', 'middle', 700); txt(g, lines[1], 14, H * 0.6, C.muted, 12.5, 'left', 'middle', 600); }
+});
+
+// ③ 重心规则
+STEPS.push({
+  tab: ['③ 重心规则', '重心 · 交叉 · 共轭'], aT: '重心规则(图 6.68):拖动 P,看它相对 △MNQ 的位置', aS: 'M、N、Q 固定;P 在三角形内 / 一边外侧 / 一顶角外侧', bT: '三种位置与对应的相平衡', bS: '若 P 为液相点:低共熔 / 单转熔 / 双转熔',
+  Pp: [0.5, 0.33], Mq: [0.22, 0.18], Nq: [0.78, 0.18], Qq: [0.5, 0.62],
+  drag(x, y) { if (!TM) return; const p = TM.inv(x, y); if (Math.min(...bary(p)) < 0.003) return; this.Pp = p; refreshLesson(); },
+  cls() { const w = triBary(this.Pp, this.Mq, this.Nq, this.Qq), nm = ['M', 'N', 'Q'], neg = w.map((v, i) => v < 0 ? i : -1).filter(i => i >= 0), pos = [0, 1, 2].filter(i => !neg.includes(i));
+    if (!neg.length) return { k: '重心位置', w, eq: 'M + N + Q = P', liq: 'L_P ⇌ M + N + Q(低共熔过程)', c: '#2B8A3E' };
+    if (neg.length === 1) return { k: '交叉位置', w, eq: `P + ${nm[neg[0]]} = ${pos.map(i => nm[i]).join(' + ')}`, liq: `L_P + ${nm[neg[0]]} ⇌ ${pos.map(i => nm[i]).join(' + ')}(单转熔:回吸一种晶相)`, c: '#E67700', neg };
+    return { k: '共轭位置', w, eq: `P + ${neg.map(i => nm[i]).join(' + ')} = ${nm[pos[0]]}`, liq: `L_P + ${neg.map(i => nm[i]).join(' + ')} ⇌ ${nm[pos[0]]}(双转熔:回吸两种晶相)`, c: '#E03131', neg }; },
+  lesson() { const r = this.cls(); return `<h3>③ ${T('重心规则')}</h3>
+<p>三个三元混合物生成一个新混合物,或一种混合物分解成三种物质时,系统出现四相平衡(三元系统的最大平衡相数)。要用两次杠杆规则,由此导出重心规则。设平衡四相为 M、N、Q、P,有三种配置:</p>
+<div class="chain"><div><b>(1)重心位置</b>(图 6.68a):先把 M、N 混合成 S(在 MN 上),再把 S 与 Q 混合得 P:M + N = S,S + Q = P ⇒ <b>M + N + Q = P</b>。P 的量等于三相之和,P 在 △MNQ 内,确切位置可用杠杆规则分步求出;反之 P 可分解出 M、N、Q。若 P 为液相点,这是<b>低共熔过程</b>。注意重心是力学中心而非几何中心,只有三者数量相等时才是几何中心。</div>
+<div><b>(2)交叉位置</b>(图 6.68b):P 在 △MNQ 外、某边(如 MN)外侧,且在另两边延长线所夹范围内。M + N = T,P + Q = T ⇒ <b>P + Q = M + N</b>:要使 P 分解为 M 和 N 必须加入 Q,反之 M、N 合成可得 P 和 Q。P 为液相点时是液相回吸一种晶相而析出另两种晶相的<b>一次转熔(单转熔)</b>。</div>
+<div><b>(3)共轭位置</b>(图 6.68c):P 在 △MNQ 某顶角(如 M)外侧,且在形成此顶角的两边延长线范围内。连 PQ、PN 得 △PQN,M 在它的重心位置 ⇒ <b>P + Q + N = M</b>:要由 P 转变为 M,必须加入 N 和 Q。P 为液相点时是液相回吸两种晶相析出另一种晶相的<b>二次转熔(双转熔)</b>。</div>
+<div>重心规则对判断三元无变量点的性质非常重要。另外,任意三角形都可以作为浓度三角形,只是三边绝对长度不相等而已。</div></div>
+<p class="read-now"><b>当前</b>:P 处于 <b>${r.k}</b>:${r.eq};若 P 是液相:${r.liq}。P 相对 M、N、Q 的重心坐标 = (${r.w.map(v => v.toFixed(2)).join(', ')})${r.k === '重心位置' ? ',即三者的质量比' : ',负值对应需要“加入”(被回吸)的相'}。</p>`; },
+  drawA(o) { const g = o.g, m = tmap(o); TM = m; const F = m.f, r = this.cls(), Mq = this.Mq, Nq = this.Nq, Qq = this.Qq, Pp = this.Pp; g.strokeStyle = C.line; g.lineWidth = 1.2; pathT(g, F, [TA, TB, TC], true); g.stroke();
+    const ext = (a, b) => { g.strokeStyle = C.muted; g.lineWidth = 1; g.setLineDash([3, 4]); pathT(g, F, [a, lerp2(a, b, 3)]); g.stroke(); pathT(g, F, [b, lerp2(b, a, 3)]); g.stroke(); g.setLineDash([]); };
+    ext(Mq, Nq); ext(Nq, Qq); ext(Qq, Mq); g.fillStyle = '#D0EBFF'; g.globalAlpha = .6; pathT(g, F, [Mq, Nq, Qq], true); g.fill(); g.globalAlpha = 1; g.strokeStyle = C.ink; g.lineWidth = 2; g.stroke();
+    const pts = { M: Mq, N: Nq, Q: Qq }; g.strokeStyle = r.c; g.lineWidth = 1.8; g.setLineDash([6, 3]);
+    if (r.k === '重心位置') { const w = r.w, S = lerp2(Mq, Nq, w[1] / (w[0] + w[1])); pathT(g, F, [Qq, S]); g.stroke(); g.setLineDash([]); const q = F(S); dot(g, q[0], q[1], 4, r.c); txt(g, 'S = M + N', q[0], q[1] + 6, r.c, 12, 'center', 'top', 700); }
+    else if (r.k === '交叉位置') { const k = r.neg[0], nm = ['M', 'N', 'Q'], X = pts[nm[k]], o2 = [0, 1, 2].filter(i => i !== k).map(i => pts[nm[i]]), u = lineU(Pp, X, o2[0], o2[1]); pathT(g, F, [Pp, X]); g.stroke(); g.setLineDash([]); if (u !== null) { const Tt = lerp2(o2[0], o2[1], u), q = F(Tt); dot(g, q[0], q[1], 4, r.c); txt(g, 'T', q[0] + 6, q[1], r.c, 12, 'left', 'middle', 700); } }
+    else { const nm = ['M', 'N', 'Q']; r.neg.forEach(i => { pathT(g, F, [Pp, pts[nm[i]]]); g.stroke(); }); g.setLineDash([]); }
+    Object.entries(pts).forEach(([n, p]) => { const q = F(p); dot(g, q[0], q[1], 6, C.ink); txt(g, n, q[0] + 8, q[1] - 6, C.ink, 14, 'left', 'bottom', 700); });
+    const q = F(Pp); dot(g, q[0], q[1], 8, r.c); txt(g, 'P', q[0] + 9, q[1] - 6, r.c, 15, 'left', 'bottom', 700); pill(g, r.k + ':' + r.eq, o.w / 2, 18, r.c); },
+  drawB(o) { const g = o.g, W = o.w, H = o.h, r = this.cls(); [['重心位置', 'M + N + Q = P', '低共熔点(三升点)', '#2B8A3E'], ['交叉位置', 'P + Q = M + N', '单转熔点(双升点)', '#E67700'], ['共轭位置', 'P + Q + N = M', '双转熔点(双降点)', '#E03131']].forEach(([k, e, n, c], i) => { const y = 24 + i * (H - 30) / 3, on = r.k === k; g.fillStyle = c; g.globalAlpha = on ? .22 : .06; g.fillRect(8, y - 14, W - 16, (H - 30) / 3 - 8); g.globalAlpha = 1; txt(g, k, 18, y, c, 14, 'left', 'top', 700); txt(g, e, 18, y + 20, C.ink, 13, 'left', 'top', on ? 700 : 500); txt(g, '液相点 → ' + n, 18, y + 38, C.muted, 12, 'left', 'top', 600); }); }
+});
+
+// ④ 具有一个低共熔点的三元系统
+const D1 = { V: { A: TA, B: TB, C: TC }, iso: true,
+  F: { A: [TA, [0.45, 0], [0.42, 0.3], [0.22, 0.381]], B: [[0.45, 0], TB, [0.78, 0.381], [0.42, 0.3]], C: [[0.22, 0.381], [0.42, 0.3], [0.78, 0.381], TC] },
+  Bd: [{ p: [0.45, 0], q: [0.42, 0.3], X: 'A', Y: 'B' }, { p: [0.78, 0.381], q: [0.42, 0.3], X: 'B', Y: 'C' }, { p: [0.22, 0.381], q: [0.42, 0.3], X: 'C', Y: 'A' }],
+  I: { E: { pt: [0.42, 0.3], ph: ['A', 'B', 'C'], eq: 'L_E ⇌ A + B + C(低共熔)' } }, tris: [['A', 'B', 'C']],
+  lab: [[[0.45, 0], 'e₁', 4, 16], [[0.78, 0.381], 'e₂'], [[0.22, 0.381], 'e₃', -6], [[0.42, 0.3], 'E', 6, 16]] };
+const H1 = { A: 1, B: 0.88, C: 0.95, e1: 0.55, e2: 0.6, e3: 0.5, E: 0.33 };
+function draw3D(o, D, st) { const g = o.g, W = o.w, H = o.h, s = Math.min(W * 0.62, H * 0.95), x0 = W * 0.18, yb = H - 30, hs = H * 0.55;
+  const F = (p, h) => [x0 + s * (p[0] + 0.32 * p[1]), yb - s * 0.38 * p[1] - hs * h];
+  const ln = (pts, col, lw, dash) => { g.strokeStyle = col; g.lineWidth = lw || 1.6; g.setLineDash(dash || []); g.beginPath(); pts.forEach((q, i) => { const r = F(q[0], q[1]); i ? g.lineTo(r[0], r[1]) : g.moveTo(r[0], r[1]); }); g.stroke(); g.setLineDash([]); };
+  const e1 = [0.45, 0], e2 = [0.78, 0.381], e3 = [0.22, 0.381], E = [0.42, 0.3];
+  ln([[TA, 0], [TB, 0], [TC, 0], [TA, 0]], C.ink, 1.6); [[TA, H1.A], [TB, H1.B], [TC, H1.C]].forEach(([p, h]) => ln([[p, 0], [p, 1.05]], C.muted, 1.2));
+  const fill = (pts, col) => { g.fillStyle = col; g.globalAlpha = .45; g.beginPath(); pts.forEach((q, i) => { const r = F(q[0], q[1]); i ? g.lineTo(r[0], r[1]) : g.moveTo(r[0], r[1]); }); g.closePath(); g.fill(); g.globalAlpha = 1; };
+  fill([[TA, H1.A], [e1, H1.e1], [E, H1.E], [e3, H1.e3]], FC.A); fill([[TB, H1.B], [e2, H1.e2], [E, H1.E], [e1, H1.e1]], FC.B); fill([[TC, H1.C], [e3, H1.e3], [E, H1.E], [e2, H1.e2]], FC.C);
+  ln([[TA, H1.A], [e1, H1.e1], [TB, H1.B]], C.ink, 2.2); ln([[TB, H1.B], [e2, H1.e2], [TC, H1.C]], C.ink, 2.2); ln([[TC, H1.C], [e3, H1.e3], [TA, H1.A]], C.ink, 2.2);
+  ln([[e1, H1.e1], [E, H1.E]], '#E03131', 2.6); ln([[e2, H1.e2], [E, H1.E]], '#E03131', 2.6); ln([[e3, H1.e3], [E, H1.E]], '#E03131', 2.6); ln([[E, H1.E], [E, 0]], C.muted, 1.2, [4, 4]);
+  ln([[TA, H1.E], [TB, H1.E], [TC, H1.E], [TA, H1.E]], '#7048E8', 1.2, [6, 4]);
+  [['A′', TA, H1.A], ['B′', TB, H1.B], ['C′', TC, H1.C], ['E₁', e1, H1.e1], ['E₂', e2, H1.e2], ['E₃', e3, H1.e3], ["E′", E, H1.E], ['A', TA, 0], ['B', TB, 0], ['C', TC, 0], ['E', E, 0]].forEach(([n, p, h]) => { const r = F(p, h); dot(g, r[0], r[1], 3.5, C.ink); txt(g, n, r[0] + 6, r[1] - 4, C.ink, 13, 'left', 'bottom', 700); });
+  if (st && st.s) { const n = st.s.Lt.length, X = fieldAt(D, st.M), hM = 0.9 - 0.45 * dist(st.M, D.V[X] || TC); ln([[st.M, 1.05], [st.M, 0]], C.gap, 1.2, [3, 3]); ln(st.s.Lt.map((p, i) => [p, hM + (H1.E - hM) * (i / Math.max(1, n - 1)) ** 0.8]), PC.L, 3); const r = F(st.M, hM); txt(g, "l₁", r[0] + 6, r[1], PC.L, 12, 'left', 'middle', 700); }
+  txt(g, '紫虚线 = 过 E′ 的固相面;红线 = 空间界线;彩色曲面 = 三个液相面(示意)', 12, 16, C.muted, 12, 'left', 'top', 600); return true; }
+STEPS.push(ternStep({ tab: ['④ 具有一个低共熔点', '立体图 · 投影图 · 析晶路程'], D: () => D1, M: [0.4, 0.45], aT: '具有一个低共熔点的简单三元系统(图 6.69)',
+  ctl: [['v4', '视图', 0, 1, 1, v => v ? '立体状态图(三棱柱)' : '平面投影图(含等温线)'], ['sp', '动画速度', 0.3, 3, 0.1, v => (+v).toFixed(1) + '×']],
+  pre: [['熔体 M(C 初晶区)', [0.4, 0.45]], ['A 初晶区', [0.2, 0.12]], ['B 初晶区', [0.72, 0.12]]],
+  altA: (o, D, st) => P.v4 ? draw3D(o, D, st) : false,
+  lesson: () => `<h3>④ 具有一个低共熔点的三元系统(6.4.3.1)</h3>
+<p>三组元液态完全互溶、固态完全不互溶,各自从液相析晶,不生成固溶体和化合物——最简单的三元系统。</p>
+<div class="chain"><div><b>立体图</b>:三棱 AA′、BB′、CC′ 表示纯组元,A′、B′、C′ 是熔点;三个侧面是三个最简单二元系统,E₁、E₂、E₃ 是二元低共熔点。二元液相线发展为<b>液相面</b>:如 A′E₁E′E₃ 由 A′E₁ 和 A′E₃ 发展而成,是饱和曲面,熔体冷到它的温度开始析出 A,液相面上 P = 2,F = 2。相邻两液相面交于空间曲线(界线)E₁E′、E₂E′、E₃E′,线上液相同时对两种晶相饱和,P = 3,F = 1。三个液相面交于 E′:同时对 A、B、C 饱和,是三元低共熔点,四相平衡 F = 0。过 E′ 平行于底面的平面是<b>固相面</b>。液相面以上是液相单相区;固相面以下是三固相共存区;二者之间是 L + 一种晶相的二相区或 L + 两种晶相的三相区。</div>
+<div><b>平面投影图</b>:顶点是三个单元系统,边是三个二元系统,e₁、e₂、e₃ 是二元低共熔点的投影;三个液相面投影为${T('初晶区')} A、B、C;三条空间界线投影为${T('界线')} e₁E、e₂E、e₃E;E′ 投影为 E。点、线、区的相数、自由度与立体图对应处相同。</div>
+<div><b>投影图上的温度表示</b>:① 固定点(熔点、二元和三元无变量点)温度直接标出或列表;② 界线上用箭头表示温度下降方向,三角形边上的箭头表示二元液相线温度下降方向;③ 初晶区内用等温线:立体图中每隔一定温度作等温面与液相面相交,交线投影到底面。液相面越陡,等温线越密。由等温线可确定熔体开始析晶温度和某温度下与固相平衡的液相组成(为使图面简洁,有些相图不画)。</div>
+<div><b>熔体 M 的析晶</b>(图 6.69c):系统总组成在投影图上始终不变。M 在 C 初晶区、t₁ 等温线上;冷到 t₁(液相面上 l₁)析出 C。只析出 C,液相中 A、B 之比不变,液相沿 CM 射线背离 C 移到界线上的 D(立体图中 l₁ → l₃)。此时 P = 2,F = 2,但受 A : B 不变的限制表现为单变。到 D 对 C、A 都饱和,L → A + C,P = 3,F = 1,液相沿 DE 向 E,固相点在 CA 边上从 C 向 F 移动——杠杆以 M 为支点旋转,杠杆与 CA 边的交点就是固相组成点(液相到 D′ 时固相在 N)。到 E 点 L → A + B + C,P = 4,F = 0,温度不变,液相量减少,固相点离开 F 沿 FM 进入三角形内部;固相点与 M 重合时液相消失,产物 A、B、C,F = 1 温度可继续下降。</div>
+<div class="q">液相:M →(L → C,F = 2)D →(L → C + A,F = 1)E →(L → A + B + C,F = 0,L 消失);固相:C → C → F → M</div>
+<div><b>规律</b>:① M 在哪个初晶区,首先析出该晶相,M 所在等温线温度就是析出初晶的温度,液相变化遵守背向线规则。② 总组成点、液相点、固相点始终共线形成杠杆,以总组成点为支点旋转;液相一般从组成点经初晶区、界线到低共熔点;固相从某顶点(一种晶相)经一条边(两种晶相)进入三角形内部(三种晶相)直到与总组成点重合;两条路程首尾相接。③ 无论 M 在何处,产物都是 A、B、C,都在 E 点结束——三元低共熔点一定是结晶结束点。</div>
+<div><b>加热</b>与冷却相反:到 T_E 时 A、B、C 共同熔融出现 E 组成的液相,F = 0,固相沿 EM 延长线从 M 向 F 移动;到 F 时 B 熔完,温度上升,液相沿界线 E → D,固相沿 CA 边 F → C;到 C 时 A 熔完,只剩 L + C,液相在初晶区内由 D 向 M;到 M 时 C 也熔完。M 所在等温线温度即完全熔融温度。</div>
+<div><b>各相含量</b>:液相刚到 D 时 L% = CM/CD,C% = DM/CD;液相刚到 E 时两次用杠杆规则:L% = MF/FE,S(A + C)% = ME/FE,而固相中 A : C = CF : AF,所以 A% = (CF/AC)·(ME/FE),C% = (AF/AC)·(ME/FE);液相消失后三种晶相的含量用双线法由 M 点求出。</div></div>` }));
+
+// ⑤ 一致熔融二元化合物
+function mkD2() { const S = [0.5, 0], e1 = [0.25, 0], e2 = [0.75, 0], e3 = [0.8, 0.346], e4 = [0.2, 0.346], E1 = [0.3, 0.27], E2 = [0.7, 0.27], m = [0.5, 0.36];
+  return { V: { A: TA, B: TB, C: TC, S }, F: { A: [TA, e1, E1, e4], S: [e1, e2, E2, m, E1], B: [e2, TB, e3, E2], C: [e4, E1, m, E2, e3, TC] },
+    Bd: [{ p: e1, q: E1, X: 'A', Y: 'S' }, { p: e2, q: E2, X: 'S', Y: 'B' }, { p: e4, q: E1, X: 'A', Y: 'C' }, { p: e3, q: E2, X: 'B', Y: 'C' }, { p: m, q: E1, X: 'S', Y: 'C' }, { p: m, q: E2, X: 'S', Y: 'C' }],
+    I: { E1: { pt: E1, ph: ['A', 'S', 'C'], eq: 'L_E₁ ⇌ A + S + C(低共熔)' }, E2: { pt: E2, ph: ['B', 'S', 'C'], eq: 'L_E₂ ⇌ B + S + C(低共熔)' } }, tris: [['A', 'S', 'C'], ['B', 'S', 'C']], joins: [['C', 'S']],
+    FL: { S: [0.5, 0.15] }, lab: [[e1, 'e₁', 4, 16], [e2, 'e₂', 4, 16], [e3, 'e₃'], [e4, 'e₄', -6], [E1, 'E₁', -6], [E2, 'E₂'], [m, 'm(鞍形点)']] }; }
+const D2 = mkD2();
+STEPS.push(ternStep({ tab: ['⑤ 一致熔融二元化合物', '鞍形点 · 连线规则 · 三角形规则'], D: () => D2, M: [0.42, 0.55], aT: '具有一个一致熔融二元化合物的三元系统(图 6.70)', sub: () => !!P.sub5,
+  ctl: [['sub5', '副三角形', 0, 1, 1, v => v ? '显示 △ASC、△BSC' : '不显示'], ['sp', '动画速度', 0.3, 3, 0.1, v => (+v).toFixed(1) + '×']],
+  pre: [['△ASC 内的熔体', [0.42, 0.55]], ['△BSC 内的熔体', [0.62, 0.5]], ['紧靠 CS 连线', [0.505, 0.6]]],
+  lesson: () => `<h3>⑤ 具有一个${T('一致熔融化合物', '一致熔融二元化合物')}的三元系统(6.4.3.2)</h3>
+<p>两组元间生成的化合物叫二元化合物,组成点在浓度三角形的某条边上。A、B 间生成一致熔融化合物 S(AmBn):AB 边是该二元相图的投影,S 点既是化合物组成点又代表其熔点;e₁、e₂ 是 A–S、B–S 分二元系统的低共熔点,温度从 S 分别向 e₁、e₂ 下降;AC、BC 边是两个简单二元系统(e₄、e₃)。</p>
+<div class="chain"><div>S 有自己的初晶区,由二元液相线 e₁′S′e₂′ 向三元内部扩展而成,<b>化合物组成点位于自己的初晶区内</b>——一致熔融(二元或三元)化合物的共同特点。共 4 个初晶区 A、B、C、S;5 条界线 e₁E₁、e₂E₂、e₃E₂、e₄E₁、E₁E₂;两个三元低共熔点 E₁(L ⇌ A + S + C)、E₂(L ⇌ B + S + C)。</div>
+<div><b>${T('连线')}与${T('鞍形点')}</b>:C、S 两晶相组成点的连线 CS 实质上是一个以 C、S 为组元的二元系统。它与 C、S 初晶区的界线交于 m,m 是 CS 二元系统的低共熔点(连线上温度最低),又是界线 E₁E₂ 上的温度最高点。CS 上的熔体先析出 C,液相沿 CM 背离 C 到 m,同时析出 C 和 S;C、S 的析出不改变液相中 A : B,液相不会向 E₁ 或 E₂ 移动,而停在 m 直到液相消失。若在 m 组成的熔体中加入 A 或 B,m 由点变为界线 mE₁、mE₂,温度下降——m 叫鞍形点(范雷恩点)。同理 e₄E₁ 与 AC 连线的交点 e₄ 是该界线上的温度最高点。</div>
+<div class="q">${T('连线规则')}(最高温度规则):两初晶区之间的界线(或延长线)与这两个晶相组成点的连线(或延长线)相交,交点是界线上的温度最高点,温度随离开交点而下降</div>
+<div>界线与连线的位置关系有三种(图 6.71):(a)直接相交(一致熔融化合物相图);(b)界线与连线的延长线相交;(c)界线的延长线与连线相交((b)(c)出现在不一致熔融化合物相图中)。无论哪种,交点都是界线上的温度最高点。每条连线必有对应的界线:把界线两侧初晶区所代表的晶相组成点连起来即是对应的连线。</div>
+<div><b>${T('副三角形')}</b>:连线 CS 把相图分成 △ASC 和 △BSC,每个都是独立的最简单三元系统(分三元系统),对应低共熔点 E₁ 和 E₂。△ASC 内的熔体都在 E₁ 结束,产物 A、S、C;△BSC 内的都在 E₂ 结束,产物 B、S、C;不可能同时获得 A、B、C。</div>
+<div class="q">${T('三角形规则')}:原始熔体组成点所在三角形的三个顶点表示的物质即为结晶产物;与这三个物质相应的初晶区所包围的无变量点是结晶结束点</div>
+<div><b>划分副三角形的原则</b>:划出的副三角形都应有对应的三元无变量点,且互不重叠。方法一:除多晶转变点和过渡点外,每个三元无变量点都有对应的副三角形——把无变量点周围三个初晶区对应晶相组成点连成三角形即可;方法二:把相邻两初晶区对应的晶相组成点连起来,不相邻的不连。对应的无变量点可在三角形内,也可在三角形外(后者出现在有不一致熔融化合物的系统中)。</div></div>` }));
+
+// ⑥ 一致熔融三元化合物
+function mkD3() { const S = [0.5, 0.3], e1 = [0.48, 0], e2 = [0.8, 0.346], e3 = [0.2, 0.346], E3 = [0.5, 0.12], E1 = [0.32, 0.38], E2 = [0.68, 0.38];
+  const mi = (P1, P2, Q1, Q2) => { const u = lineU(P1, P2, Q1, Q2); return lerp2(Q1, Q2, u); };
+  const m1 = mi(TA, S, E3, E1), m2 = mi(TB, S, E3, E2), m3 = mi(TC, S, E1, E2);
+  return { V: { A: TA, B: TB, C: TC, S }, F: { A: [TA, e1, E3, m1, E1, e3], B: [e1, TB, e2, E2, m2, E3], C: [e3, E1, m3, E2, e2, TC], S: [E3, m2, E2, m3, E1, m1] },
+    Bd: [{ p: e1, q: E3, X: 'A', Y: 'B' }, { p: e2, q: E2, X: 'B', Y: 'C' }, { p: e3, q: E1, X: 'C', Y: 'A' }, { p: m1, q: E3, X: 'A', Y: 'S' }, { p: m1, q: E1, X: 'A', Y: 'S' }, { p: m2, q: E3, X: 'B', Y: 'S' }, { p: m2, q: E2, X: 'B', Y: 'S' }, { p: m3, q: E1, X: 'C', Y: 'S' }, { p: m3, q: E2, X: 'C', Y: 'S' }],
+    I: { E1: { pt: E1, ph: ['A', 'S', 'C'], eq: 'L ⇌ A + S + C' }, E2: { pt: E2, ph: ['B', 'S', 'C'], eq: 'L ⇌ B + S + C' }, E3: { pt: E3, ph: ['A', 'B', 'S'], eq: 'L ⇌ A + B + S' } },
+    tris: [['A', 'S', 'C'], ['B', 'S', 'C'], ['A', 'B', 'S']], joins: [['A', 'S'], ['B', 'S'], ['C', 'S']], FL: { S: [0.56, 0.3] },
+    lab: [[e1, 'e₁', 4, 16], [e2, 'e₂'], [e3, 'e₃', -6], [E1, 'E₁', -6], [E2, 'E₂'], [E3, 'E₃', 6, 16], [m1, 'm₁', -6], [m2, 'm₂'], [m3, 'm₃']] }; }
+const D3 = mkD3();
+STEPS.push(ternStep({ tab: ['⑥ 一致熔融三元化合物', '三个副三角形'], D: () => D3, M: [0.5, 0.62], aT: '具有一个一致熔融三元化合物的三元系统(图 6.72)', sub: () => !!P.sub5,
+  ctl: [['sub5', '副三角形', 0, 1, 1, v => v ? '显示' : '不显示'], ['sp', '动画速度', 0.3, 3, 0.1, v => (+v).toFixed(1) + '×']],
+  pre: [['C 初晶区', [0.45, 0.62]], ['A 初晶区', [0.15, 0.08]], ['S 初晶区', [0.52, 0.28]]],
+  lesson: () => `<h3>⑥ 具有一个一致熔融三元化合物的三元系统(6.4.3.3)</h3>
+<div class="chain"><div>三元化合物 S(AmBnCq)的组成点和初晶区都在 △ABC 内部,且组成点在自己的初晶区内——一致熔融。共 4 个初晶区 A、B、C、S;6 条界线 e₁E₁、e₂E₂、e₃E₃、E₁E₂、E₂E₃、E₁E₃(本图标号略有不同);3 个三元低共熔点 E₁、E₂、E₃。</div>
+<div>连线 AS、BS、CS 都代表一个真正的二元系统,m₁、m₂、m₃ 都是鞍形点,分别是它们的二元低共熔点。用连线规则判断各界线的温度下降方向,用箭头标在界线上。</div>
+<div>按划分副三角形的方法可分为 △ASC、△BSC、△ABS 三个副三角形,每个都相当于一个最简单的三元系统:熔体在哪个副三角形内,就在对应的低共熔点结束,产物是该副三角形的三个顶点物质。</div></div>` }));
+
+// ⑦ 不一致熔融二元化合物
+function mkD4() { const S = [0.4, 0], e1 = [0.15, 0], p = [0.3, 0], e2 = [0.75, 0.433], e3 = [0.2, 0.346], E = [0.28, 0.25], Pp = [0.36, 0.3];
+  return { V: { A: TA, B: TB, C: TC, S }, F: { A: [TA, e1, E, e3], S: [e1, p, Pp, E], B: [p, TB, e2, Pp], C: [e3, E, Pp, e2, TC] },
+    Bd: [{ p: e1, q: E, X: 'A', Y: 'S' }, { p, q: Pp, X: 'B', Y: 'S', per: true }, { p: e2, q: Pp, X: 'B', Y: 'C' }, { p: Pp, q: E, X: 'S', Y: 'C' }, { p: e3, q: E, X: 'A', Y: 'C' }],
+    I: { E: { pt: E, ph: ['A', 'S', 'C'], eq: 'L_E ⇌ A + S + C(低共熔)' }, P: { pt: Pp, ph: ['B', 'S', 'C'], eq: 'L_P + B ⇌ S + C(单转熔,双升点)' } }, tris: [['A', 'S', 'C'], ['B', 'S', 'C']], joins: [['C', 'S']],
+    FL: { S: [0.27, 0.12] }, lab: [[e1, 'e₁', 4, 16], [p, 'p', 4, 16], [e2, 'e₂'], [e3, 'e₃', -6], [E, 'E', -6], [Pp, 'P']] }; }
+const D4 = mkD4();
+STEPS.push(ternStep({ tab: ['⑦ 不一致熔融二元化合物', '切线规则 · 转熔 · 穿相区'], D: () => D4, M: [0.6, 0.15], aT: '具有一个不一致熔融二元化合物的三元系统(图 6.73、6.75)', sub: () => !!P.sub5,
+  ctl: [['sub5', '副三角形', 0, 1, 1, v => v ? '显示 △ASC、△BSC' : '不显示'], ['sp', '动画速度', 0.3, 3, 0.1, v => (+v).toFixed(1) + '×']],
+  pre: [['配料 1(△BSC)', [0.6, 0.15]], ['配料 2(△ASC,经 P)', [0.42, 0.3]], ['配料 3(穿相区)', [0.36, 0.13]]],
+  lesson: () => `<h3>⑦ 具有一个${T('不一致熔融化合物', '不一致熔融二元化合物')}的三元系统(6.4.3.4)</h3>
+<p>A、B 间生成不一致熔融化合物 S。AB 二元相图中 e₁′p′ 是 S 的液相线,在三元中发展为 S 的初晶区。<b>S 的组成点不在其初晶区内</b>——不一致熔融化合物的特征。由此判断化合物性质:组成点在自己初晶区内的是一致熔融,在外的是不一致熔融(二元、三元都适用)。</p>
+<div class="chain"><div>本系统也有 4 个初晶区、5 条界线 e₁E、pP、e₂P、e₃E、EP 和 2 个三元无变量点 E、P,但分布和性质与⑤不同:CS 连线不与对应界线 PE 相交,而与 e₂P 相交,交点 n 不是鞍形点,CS 也不是真正的二元系统。e₁E 由二元低共熔点发展而来,是共熔界线(L → A + S);pP 由二元转熔点发展而来,是<b>转熔界线</b>:液相回吸 B 析出 S。E 周围是 A、S、C 初晶区,位于 △ASC 重心位置 → 低共熔点;P 周围是 B、S、C,位于 △BSC 外的交叉位置 → L_P + B ⇌ S + C,是转熔点。</div>
+<div class="q">${T('切线规则')}:过界线上各点作切线与两相应晶相组成点的连线相交,交点在连线之内为共熔界线;交点在连线之外(延长线上)为转熔界线,且远离交点的晶相被回吸;交点恰与一晶相组成点重合,则该点是界线性质转变点,该点液相只析出这一种晶相</div>
+<div>(图 6.74)l₁ 处切线交 AB 于 S₁:S₁ = A + B,L → A + B,共熔;l₂ 处切线交 AB 延长线于 S₂:A + S₂ = B,即 S₂ = B − A,析出 S₂ 时一部分 A 被回吸,L + A → B,转熔;b 点切线正好过 B,L → B。这条界线高温 pb 段共熔,低温 bP 段转熔,b 为性质转变点。<b>相图上共熔界线用单箭头,转熔界线用双箭头</b>。(动画中红色虚线就是当前液相点的切线。)</div>
+<div><b>无变量点性质</b>:在对应副三角形内重心位置 → 低共熔点;在外交叉位置 → ${T('单转熔点')};在外共轭位置 → ${T('双转熔点')}。对应副三角形 = 与该点液相平衡的三个晶相组成点连成的三角形。另一种判断:周围三条界线箭头都指向它 → 低共熔点(三升点);两进一出 → 单转熔点(双升点,从它出发有两条升温界线);一进两出 → 双转熔点(双降点)。</div>
+<div><b>配料 1</b>(△BSC 内,B 初晶区):析出 B,液相沿 B1 射线到界线 e₂P 上的 a,L → B + C,F = 1,固相离开 B 沿 BC 边向 C;到 P 时固相在 b;P 点 L + B → S + C,F = 0,液相量减少,固相沿 b1 进入 △BSC,到 1 点液相消失。产物 B、S、C。</div>
+<div class="q">液相:1 →(L → B)a →(L → B + C)P(L + B → S + C,L 消失);固相:B → B → b → 1</div>
+<div><b>配料 2</b>(△ASC 内):同样析出 B → a → P(固相到 BC 边 n),P 点转熔,固相沿 n2 进入三角形;到 SC 边 d 时 B 被回吸完,液相还有剩余(液 : 固 = d2 : P2),F = 1,<b>转熔结束但结晶未结束</b>;液相沿共熔界线 PE 到 E,析出 S + C,固相沿 SC 从 d 到 h;E 点 L → S + A + C,固相沿 h2 到 2,液相消失。产物 A、S、C。</div>
+<div class="q">液相:2 → a → P(L + B → S + C,B 消失)→(L → S + C)E(L → S + C + A,L 消失);固相:B → B → n → d → h → 2</div>
+<div><b>配料 3</b>(△ASC 内,B 初晶区):析出 B,液相到转熔界线 pP 上的 e,回吸 B 生成 S,固相离开 B;液相到 f 时固相沿 BS 到 S——B 已被回吸完,只剩 L 与 S,F = 2,液相不能再沿界线走,而进入 S 初晶区沿 S3 射线背离 S 移动,这叫<b>${T('穿相区')}</b>;此时只析出 S,固相点在 S 不动;液相到 EP 上 g 点时析出 S + C,沿界线到 E,固相沿 SC 到 q;E 点低共熔,固相沿 q3 到 3。产物 A、S、C。</div>
+<div class="q">液相:3 →(L → B)e →(L + B → S,F = 1)f(B 消失)→(L → S,F = 2)g →(L → S + C)E(L → A + S + C,L 消失)</div>
+<div><b>规律</b>:① 熔体一定在其所在副三角形对应的无变量点结束,与该点是否在三角形内无关。② 双升点 P(L + B ⇌ S + C)冷却时有三种结果:(a)液相先消失、B 有剩余,在 P 结束,产物 S、B、C——△BSC 内的熔体(配料 1);(b)B 先消失、液相有剩余,转熔结束结晶未结束,液相继续沿界线降温——△ASC 内的熔体(配料 2);(c)液相与 B 同时消失,产物 S、C——SC 连线上的熔体。所以<b>转熔点可以是也可以不是结晶结束点,低共熔点一定是</b>。③ 穿相区一定发生在界线转熔过程中,被回吸晶相回吸完、F 由 1 变 2 时才可能发生;本系统组成在 pPS 范围内的熔体都会穿相区。</div>
+<div><b>配料 4 的加热</b>(△ASC 内):到 T_E 出现液相,A + S + C → L_E,F = 0,液相点不动,固相沿 E4 延长线移动;到 AS 连线上 W 时 C 熔完,三相平衡,液相沿 Ee₁ 升温,A、S 熔融,固相沿 AS 边移动;液相到 V 时固相到 S,A 也熔完,剩 L + S;液相沿 V4 向 4 靠近,到 4 时 S 完全熔融。液、固相途径与冷却过程相反。</div></div>` }));
+
+// ⑧ 不一致熔融三元化合物(双降点)
+function mkD5() { const S = [0.42, 0.25], e1 = [0.6, 0], R = [0.5, 0.4], E2 = [0.33, 0.45], E1 = [0.6, 0.605], m = [0.4525, 0.5], e3 = [0.2, 0.346], e2 = [0.8, 0.346], n = [0.54, 0.405];
+  return { V: { A: TA, B: TB, C: TC, S }, F: { A: [TA, e1, R, E2, e3], B: [e1, TB, e2, E1, n, R], S: [R, n, E1, m, E2], C: [e3, E2, m, E1, e2, TC] },
+    Bd: [{ p: e1, q: R, X: 'A', Y: 'B' }, { p: R, q: E2, X: 'A', Y: 'S', per: true }, { p: R, q: n, X: 'B', Y: 'S', per: true }, { p: n, q: E1, X: 'B', Y: 'S' }, { p: e3, q: E2, X: 'A', Y: 'C' }, { p: e2, q: E1, X: 'B', Y: 'C' }, { p: m, q: E2, X: 'S', Y: 'C' }, { p: m, q: E1, X: 'S', Y: 'C' }],
+    I: { R: { pt: R, ph: ['A', 'B', 'S'], eq: 'L_R + A + B ⇌ S(双转熔,双降点)' }, E1: { pt: E1, ph: ['B', 'S', 'C'], eq: 'L_E₁ ⇌ B + S + C(低共熔)' }, E2: { pt: E2, ph: ['A', 'S', 'C'], eq: 'L_E₂ ⇌ A + S + C(低共熔)' } },
+    tris: [['B', 'S', 'C'], ['A', 'S', 'C'], ['A', 'B', 'S']], joins: [['A', 'S'], ['B', 'S'], ['C', 'S']], FL: { S: [0.48, 0.46] },
+    lab: [[R, 'R', 6, 14], [E1, 'E₁'], [E2, 'E₂', -6], [m, 'm'], [n, 'n'], [e1, 'e', 4, 16]] }; }
+const D5 = mkD5();
+STEPS.push(ternStep({ tab: ['⑧ 不一致熔融三元化合物', '双升点 · 双降点'], D: () => D5, M: [0.44, 0.38], aT: '具有一个不一致熔融三元化合物的三元系统:双降点类型(图 6.76b、6.77,示意)', sub: () => !!P.sub5,
+  ctl: [['sub5', '副三角形', 0, 1, 1, v => v ? '显示' : '不显示'], ['sp', '动画速度', 0.3, 3, 0.1, v => (+v).toFixed(1) + '×']],
+  pre: [['熔体 M₁(穿相区)', [0.44, 0.38]], ['熔体 M₂(经双降点 R)', [0.52, 0.26]]],
+  lesson: () => `<h3>⑧ 具有一个不一致熔融三元化合物的三元系统(6.4.3.5)</h3>
+<p>化合物 S 的组成点在三角形内,且在自己的初晶区外 → 不一致熔融三元化合物。按无变量点性质分为有双升点的和有双降点的两类。</p>
+<div class="chain"><div><b>(a)具有双升点</b>(图 6.76a):界线温度方向由连线规则判断,性质由切线规则判断。E₂P 界线较复杂:m₁ 是界线上的温度最高点,温度由 m₁ 分别向 E₂ 和 P 下降;m₁P 段为转熔线 L + A ⇌ S;m₁E₂ 段中 m₁F 为转熔、FE₂ 为共熔(L ⇌ A + S),F 是界线性质转变点。3 个无变量点,3 个副三角形 △ASC、△BSC、△ASB:E₁、E₂ 在对应的 △BSC、△ASC 内,是低共熔点;P 在对应的 △ASB 外交叉位置,是双升点:L + A ⇌ S + B。</div>
+<div><b>(b)具有双降点</b>(图 6.76b,即左图):E₁E₂ 是共熔界线(本图中 m 是它与 CS 连线的交点,即温度最高点);E₂R 是转熔线;E₁R 是性质变化的界线——靠近 R 的 nR 段转熔 L + B ⇌ S,靠近 E₁ 的 nE₁ 段共熔 L ⇌ S + B,n 为性质转变点。E₁、E₂ 在各自副三角形内,是低共熔点;R 在对应副三角形 △ABS 外的<b>共轭位置</b>,是双转熔点:L_R + A + B ⇌ S;R 周围有两条界线箭头离开它,所以又叫双降点。</div>
+<div><b>熔体 M₁、M₂</b>(图 6.77,6.76b 富 A 部分放大):都在 △BSC 中、A 初晶区内,先析出 A,最后都在 E₁ 结束,产物 B、S、C,但路程不同:</div>
+<div class="q">M₁ 液相:M₁ →(L → A)a₁ →(L + A → S,F = 1)a₂(A 消失)→(L → S,F = 2,穿相区)a₃ →(L → S + C)E₁(L → B + S + C,L 消失);固相:A → A → S → S → b₁ → M₁</div>
+<div class="q">M₂ 液相:M₂ →(L → A)l₁ →(L → A + B)R(L + A + B → S,A 消失)→(L + B → S)n →(L → S + B)E₁(L → S + B + C,L 消失);固相:A → A → d₁ → d₂ → d₃ → M₂</div>
+<div>动画里的相图是按书中关系自己构造的示意图,位置与原图不完全相同,但每一步的过程(包括 R 点 A 先耗尽、沿 nR 转熔再转为共熔、M₁ 的穿相区)都由几何规则自动推出,与书中结论一致。</div></div>` }));
+
+// ⑨ 过渡点与多晶转变(静态示意)
+function mkD9(k) {
+  if (k === 0) { const S = [0.25, 0], e3 = [0.35, 0], R = [0.33, 0.1], Pp = [0.45, 0.3], E = [0.6, 0.15], e1 = [0.2, 0.346], e2 = [0.78, 0.381];
+    return { V: { A: TA, B: TB, C: TC, S }, F: { A: [TA, e3, R, Pp, e1], B: [e3, TB, e2, E, R], S: [R, E, Pp], C: [e1, Pp, E, e2, TC] }, Bd: [{ p: e3, q: R }, { p: R, q: Pp }, { p: R, q: E }, { p: e1, q: Pp }, { p: Pp, q: E }, { p: e2, q: E }], joins: [['C', 'S']], FL: { S: [0.46, 0.18] },
+      lab: [[R, 'R(过渡点)', -6, 14], [Pp, 'P(双升点)'], [E, 'E(低共熔点)'], [e3, "e₃", 4, 16]], path: [[[0.34, 0.03], [0.3439, 0.0303], R, E], [TA, [0.3443, 0], [0.3443, 0], [0.275, 0], [0.34, 0.03]]], M: [0.34, 0.03] }; }
+  if (k === 1) { const S = [0.45, 0], e1 = [0.3, 0], e2 = [0.6, 0], Pp = [0.45, 0.15], E = [0.45, 0.35], e4 = [0.2, 0.346], e3 = [0.8, 0.346];
+    return { V: { A: TA, B: TB, C: TC, S }, F: { A: [TA, e1, Pp, E, e4], S: [e1, e2, Pp], B: [e2, TB, e3, E, Pp], C: [e4, E, e3, TC] }, Bd: [{ p: e1, q: Pp }, { p: e2, q: Pp }, { p: Pp, q: E }, { p: e4, q: E }, { p: e3, q: E }], FL: { S: [0.45, 0.05] }, lab: [[Pp, 'P(双升点形式过渡点)'], [E, 'E']] }; }
+  const e1 = [0.45, 0], e2 = [0.78, 0.381], e3 = [0.22, 0.381], E = [0.42, 0.3]; const base = { V: { A: TA, B: TB, C: TC }, F: { A: [TA, e1, E, e3], B: [e1, TB, e2, E], C: [e3, E, e2, TC] }, Bd: [{ p: e1, q: E }, { p: e2, q: E }, { p: e3, q: E }], lab: [[E, 'E', 6, 16], [e1, 'e₁', 4, 16], [e3, 'e₃', -6]] };
+  const iso = k === 2 ? [[0.25, 0], [0.12, 0.208]] : k === 3 ? [[0.3, 0], [0.3, 0.25], [0.33, 0.346]] : [[0.43, 0.15], [0.33, 0.346]];
+  const N = k === 3 ? [[[0.33, 0.346], 'N']] : k === 4 ? [[[0.43, 0.15], 'N₁'], [[0.33, 0.346], 'N₂']] : [[[0.25, 0], 'n₁', 4, 16], [[0.12, 0.208], 'n₂', -6]];
+  base.dash = [[iso, '#7048E8']]; base.lab = base.lab.concat(N); base.FL = { A: [0.08, 0.06] }; base.extraLab = [[k === 4 ? [0.3, 0.25] : [0.22, 0.12], 'Aβ'], [k === 4 ? [0.17, 0.1] : [0.07, 0.04], 'Aα']]; return base; }
+STEPS.push({ tab: ['⑨ 过渡点 · 多晶转变', '化合物生成分解 · 晶型转变'], aT: '', aS: '示意图;过渡点和多晶转变点没有对应的副三角形', bT: '要点', bS: '',
+  ctl: [['k9', '类型', 0, 4, 1, v => ['低温稳定、高温分解的二元化合物(图 6.78)', '高温稳定、低温分解的二元化合物(图 6.79)', '多晶转变 (a):t_n 高于两个二元低共熔温度', '多晶转变 (b):t_n 高于 t_e1、低于 t_e3', '多晶转变 (c):t_n 低于两个二元低共熔温度'][v]]],
+  lesson: () => [`<h3>⑨ 具有一个低温稳定、高温分解二元化合物的三元系统(6.4.3.6)</h3>
+<div class="chain"><div>化合物 S 在 AB 边上,由 AB 二元相图可知它只在 T_R 以下稳定,高于 T_R 分解为 A、B。分解温度低于 A、B 的二元低共熔温度,所以不能从 AB 二元液相线直接析出 S,<b>S 的初晶区不与 AB 边接触</b>。</div>
+<div>3 个三元无变量点 P、E、R,但只能划出与 P、E 对应的两个副三角形:P 在对应的 △ASC 外交叉位置 → 双升点;E 在对应的 △BSC 内重心位置 → 低共熔点。R 周围是 A、S、B 初晶区,三种晶相组成点 A、S、B 在一条直线上,不能构成副三角形,但 R 上确为四相平衡(P = 4,F = 0),进行化合物的形成或分解:<b>A + B ⇌ S(AmBn)(L 在场)</b>——这种无变量点叫${T('过渡点')}。由周围三条界线的温降方向看类似双降点,所以叫<b>双降点形式的过渡点</b>。</div>
+<div class="q">熔体 M:液相 M →(L → A)a →(L → A + B)R(mA + nB → S,F = 0,A 消失)→(L → S + B)E(L → B + S + C,L 消失);固相:A → A → D → D(S + B)→ G → M</div>
+<div>液相刚到 R 时固相在 D(A + B),L% = DM/DR;A 消失、液相要离开 R 时固相仍在 D(B + S),L% 仍为 DM/DR——<b>液相量没有变化</b>,液相只起介质作用,所以过渡点一定不是结晶结束点。</div></div>`,
+`<h3>⑨ 具有一个高温稳定、低温分解二元化合物的三元系统(6.4.3.7)</h3>
+<div class="chain"><div>化合物 S 在 T_P 以上稳定,有自己的初晶区,也能由二元熔体直接析出;低于 T_P 分解为 A、B。P 周围三个初晶区对应的 A、S、B 在一条直线上,P 没有对应副三角形,也是过渡点;形似双升点,叫<b>双升点形式的过渡点</b>:S(AmBn) ⇌ A + B(L 在场),P = 4,F = 0,液相只起介质作用。</div>
+<div class="q">判断过渡点的方法:无变量点周围三个初晶区对应的晶相组成点在一条直线上,没有对应副三角形</div></div>`,
+`<h3>⑨ 具有多晶转变的三元系统(6.4.3.8)(a)</h3><p>都是最简单三元系统,A 有高温型 Aα、低温型 Aβ,按多晶转变温度 t_n 与二元低共熔温度的高低分三种情况(图 6.80)。</p>
+<div class="chain"><div><b>(a)t_n 高于 t_e1 和 t_e3</b>:转变等温线 n₁n₂ 把 A 初晶区分为 Aα(高温,靠近 A 顶点)和 Aβ 两个相区,线上发生 Aα ⇌ Aβ(L 在场)。熔体冷却经过这条线时,只有 Aα 全部转变为 Aβ 后,液相组成点才能离开此线进入 Aβ 初晶区。注意与一般界线的区别:多晶转变等温线两侧一定是同一组元的不同晶型,线上<b>不标箭头</b>。</div></div>`,
+`<h3>⑨ 具有多晶转变的三元系统(b)</h3>
+<div class="chain"><div><b>(b)t_n 高于 t_e1 但低于 t_e3</b>(按书中正文):转变等温线与界线 e₃E 交于 N。N 是三元多晶转变点:<b>Aα ⇌ Aβ(L、C 在场)</b>,四相平衡 F = 0,是无变量点。液相经过 N 时温度、液相组成都不变,直到 Aα 全部转变为 Aβ。N 周围三个初晶区 Aα、Aβ、C 中 Aα、Aβ 化学组成相同(都在 A 点),连不出副三角形——${T('多晶转变点')}没有对应的副三角形。</div>
+<div>N 点发生多晶转变时液相组成和液相量都不变,液相只起介质作用,多晶转变点一定不是结晶结束点。</div></div>`,
+`<h3>⑨ 具有多晶转变的三元系统(c)</h3>
+<div class="chain"><div><b>(c)t_n 低于 t_e1 和 t_e3</b>:转变等温线与界线 e₁E 交于 N₁,与 e₃E 交于 N₂,形成两个三元多晶转变点:N₁ 上 Aα ⇌ Aβ(L、B 在场);N₂ 上 Aα ⇌ Aβ(L、C 在场)。</div></div>`][P.k9],
+  drawA(o) { const D = mkD9(P.k9); $('aTitle').textContent = ['低温稳定、高温分解的二元化合物(图 6.78,示意)', '高温稳定、低温分解的二元化合物(图 6.79,示意)', '多晶转变 (a)(图 6.80a)', '多晶转变 (b)(图 6.80b)', '多晶转变 (c)(图 6.80c)'][P.k9];
+    D.Bd.forEach(b => { b.X = b.X || 'x'; b.Y = b.Y || 'y'; }); const F = drawTern(o, D, null), g = o.g;
+    (D.extraLab || []).forEach(([p, s]) => { const q = F(p); txt(g, s, q[0], q[1], '#1864AB', 14, 'center', 'middle', 700); });
+    if (D.path) { const [Lp, Sp] = D.path; g.strokeStyle = PC.L; g.lineWidth = 3; pathT(g, F, Lp); g.stroke(); g.strokeStyle = '#1C7ED6'; g.lineWidth = 2.4; g.setLineDash([5, 3]); pathT(g, F, Sp); g.stroke(); g.setLineDash([]); const q = F(D.M); dot(g, q[0], q[1], 6, C.gap); txt(g, 'M', q[0] - 6, q[1] - 6, C.gap, 13, 'right', 'bottom', 700); [[[0.3443, 0], 'D'], [[0.275, 0], 'G']].forEach(([p, s]) => { const r = F(p); txt(g, s, r[0], r[1] + 14, '#1C7ED6', 12, 'center', 'top', 700); }); } },
+  drawB(o) { const g = o.g, W = o.w, H = o.h, t = [['过渡点 R:A + B ⇌ S(L 只是介质)', 'A、S、B 共线 → 无副三角形', '液相量在 R 前后不变', '一定不是结晶结束点'], ['过渡点 P:S ⇌ A + B', '双升点形式', 'S 只在 T_P 以上稳定', '一定不是结晶结束点'], ['转变线 n₁n₂ 不标箭头', '两侧是 Aα、Aβ', 'Aα 全部转为 Aβ 后液相才离开', ''], ['N:Aα ⇌ Aβ(L、C 在场)', 'F = 0,液相组成和量都不变', '无副三角形', '不是结晶结束点'], ['N₁:Aα ⇌ Aβ(L、B 在场)', 'N₂:Aα ⇌ Aβ(L、C 在场)', '两个多晶转变点', '']][P.k9]; t.forEach((s, i) => txt(g, s, 14, H * (0.16 + i * 0.22), C.ink, 13, 'left', 'middle', 700)); }
+});
+
+// ⑩ 固溶体与液相分层(静态示意)
+STEPS.push({ tab: ['⑩ 固溶体 · 液相分层', '6.4.3.9 ~ 6.4.3.11'], aT: '', aS: '', bT: '要点', bS: '',
+  ctl: [['k10', '类型', 0, 2, 1, v => ['形成三元连续固溶体(图 6.81~6.84)', '形成一个二元连续固溶体(图 6.85~6.88)', '具有液相分层(图 6.89)'][v]]],
+  lesson: () => [`<h3>⑩ 形成三元连续固溶体的三元系统(6.4.3.9)</h3>
+<div class="chain"><div>AB、BC、AC 都形成连续固溶体(S_AB、S_BC、S_AC),A、B、C 三组元间也形成连续固溶体 S_ABC。立体图中上面凸起的是液相面,下面凹下的是固相面;液相面以上为熔体,固相面以下为单相固溶体,两面之间是固液两相平衡区。</div>
+<div>组成 M 的熔体冷到液相面 M₁ 开始析出固溶体 S₁,冷到固相面 M_n 时液相消失、结晶结束;整个过程始终是固液两相平衡。液相沿 L₁L₂…L_n 曲线、固相沿 S₁S₂…S_n 曲线变化,相对量用杠杆规则计算。等温截面图(图 6.83)上的结线 S₁L₁、S₂L₂、S_nL_n 由<b>实验确定,不能随便改动</b>。</div>
+<div>这类相图析晶过程没有几何规律,必须由实验确定固液相组成的变化轨迹;从三个纯组元熔点高低可以大致估计液相组成的变化趋势(图 6.84)。</div></div>`,
+`<h3>⑩ 形成一个二元连续固溶体的三元系统(6.4.3.10)</h3>
+<div class="chain"><div>A、B 形成连续固溶体 S_AB,AC、BC 为简单二元系统。投影图只有一条界线 E₁E₂ 和两个初晶区(C 和 S_AB),<b>没有四相平衡的三元无变量点</b>——这类相图的特点。液相面 E₁′C′E₂′ 是 C 的初晶面,E₁′A′B′E₂′ 是 S_AB 的初晶面。</div>
+<div><b>M₁ 在 C 初晶区</b>(图 6.88):先析出 C,液相按背向线规则沿 CM₁ 射线背离 C,P = 2,F = 2;到界线上 L₁ 同时析出 C 和组成为 S₁ 的固溶体,P = 3,F = 1;液相沿 E₁E₂ 由 L₁ → L₂ → … → L_n,析出的固溶体由 S₁ → S₂ → … → S_n。固相总组成离开 C 进入三角形,必在 C 与当时固溶体 S 的连线上;固相总组成点与液相点的连线必过 M₁。例如液相到 L₂ 时,连 L₂M₁ 延长交 CS₂ 于 F,F 即固相总组成点,FM₁L₂ 为杠杆。结晶结束点:连 CM₁ 延长交 AB 于 S_n,与 S_n 对应的 L_n 即液相消失点,此时固相总组成与 M₁ 重合。</div>
+<div><b>M₂ 在固溶体初晶区</b>:析晶只能沿实验确定的路线变化:先析出 S₁′,液相沿 L₁′L₂′L₃′ 变化,到界线上 L₃′ 时 S₃′ 和 C 共同析出,到 L_n′ 时固溶体为 S_n′,固相总组成回到 M₂,结晶结束。共熔线上的析晶路程只沿一个方向变化直到液相消失。</div>
+<div>实例:钠长石–钙长石–透辉石系统(钠长石与钙长石形成连续固溶体,又分别与透辉石组成低共熔系统);FeO–MnO–MnS、钠长石–钙长石–CaO·SiO₂·TiO₂ 系统也属此类。</div></div>`,
+`<h3>⑩ 具有液相分层的三元系统(6.4.3.11)</h3>
+<div class="chain"><div>AB 二元系统有液相分层(二元相图中 I′K′J′ 为二液区边界,K′ 为临界点)。加入第三组元 C 后,二液区边界在空间扩展为曲面,投影为三元相图上的二液区 IKJG:K 为最高临界点,G 为最低临界点,低于 G 的温度分层消失;每个温度下都有一个分层临界点,由 K 逐步变到 G。二液区中的 L₁L₂、L₁′L₂′、L₁″L₂″ 是结线,两端是该温度下互相平衡的两液相组成。</div>
+<div>冷却时液相组成经过二液区的熔体都会分层为 L₁、L₂ 两种液相,同时析出 A。随着 A 不断析出,富 A 的 L₁ 转变为富 B 的 L₂;L₁ 完全转变为 L₂ 时分层结束。</div>
+<div class="q">熔体 M:析出 A,液相沿 AM 延长线到二液区边界 L₁ 分层(此时 L₂ 很少,L₁ ≈ L);两液相总组成仍沿 AM 延长线变化,L₁ 沿 L₁L₁′L₁″…、L₂ 沿 L₂L₂′L₂″… 变化,两液相与液相总组成在同一杠杆上;总组成到 L_n 时分层消失,继续析晶;到界线上 P 点同时析出 A、B;到 E 点析出 A、B、C 直到液相消失。固相:A → F → M</div></div>
+<h3>分析复杂三元相图前的小结</h3><p>以上介绍了三元相图的基本类型和分析所需的重要规则,这是分析复杂专业相图(多种化合物、大量初晶区、界线和无变量点)的基础,见下一步。</p>`][P.k10],
+  drawA(o) { const k = P.k10, g = o.g; $('aTitle').textContent = ['三元连续固溶体:投影图与结晶路线趋势(示意)', '一个二元连续固溶体:M₁ 的析晶(图 6.88,示意)', '液相分层(图 6.89,示意)'][k];
+    if (k === 0) { const F = drawTern(o, { V: { A: TA, B: TB, C: TC }, F: { 'S_ABC': [TA, TB, TC] }, Bd: [], FL: { 'S_ABC': [0.5, 0.12] } }, null); const M = [0.45, 0.35], Lp = [M, [0.42, 0.33], [0.38, 0.28], [0.32, 0.2], [0.27, 0.13]], Sp = [[0.62, 0.5], [0.58, 0.47], [0.53, 0.43], [0.49, 0.39], M];
+      g.strokeStyle = PC.L; g.lineWidth = 3; pathT(g, F, Lp); g.stroke(); g.strokeStyle = '#1C7ED6'; pathT(g, F, Sp); g.stroke(); g.setLineDash([3, 3]); g.strokeStyle = C.muted; g.lineWidth = 1; [[Sp[0], Lp[0]], [Sp[2], Lp[2]], [Sp[4], Lp[4]]].forEach(([a, b]) => { pathT(g, F, [a, b]); g.stroke(); }); g.setLineDash([]);
+      [[Sp[0], 'S₁'], [Sp[2], 'S₂'], [Lp[2], 'L₂'], [Lp[4], 'L_n'], [M, 'M = S_n']].forEach(([p, s]) => { const q = F(p); dot(g, q[0], q[1], 4, C.ink); txt(g, s, q[0] + 6, q[1] - 4, C.ink, 12, 'left', 'bottom', 700); }); txt(g, '设熔点 C > B > A:液相向低熔点组元 A 方向走,固相富含高熔点组元', 12, 14, C.muted, 12, 'left', 'top', 600); return; }
+    if (k === 1) { const E1 = [0.2, 0.346], E2 = [0.8, 0.346], D = { V: { A: TA, B: TB, C: TC }, F: { 'S_AB': [TA, TB, E2, E1], C: [E1, E2, TC] }, Bd: [{ p: E1, q: E2, X: 'x', Y: 'y' }], FL: { 'S_AB': [0.5, 0.12] }, lab: [[E1, 'E₁', -6], [E2, 'E₂']] }; const F = drawTern(o, D, null);
+      const M1 = [0.55, 0.5], L1 = [0.571, 0.346], Ln = [0.68, 0.346], Sn = [0.618, 0], S1 = [0.5, 0], S2 = [0.56, 0], L2 = [0.62, 0.346], Fp = (() => { const u = lineU(L2, M1, TC, S2); return lerp2(TC, S2, u); })();
+      g.strokeStyle = PC.L; g.lineWidth = 3; pathT(g, F, [M1, L1, Ln]); g.stroke(); g.strokeStyle = '#1C7ED6'; g.lineWidth = 2.4; pathT(g, F, [TC, Fp, M1]); g.stroke(); g.strokeStyle = C.muted; g.lineWidth = 1; g.setLineDash([3, 3]); [[L1, S1], [L2, S2], [Ln, Sn], [TC, Sn], [TC, S2], [Fp, L2]].forEach(([a, b]) => { pathT(g, F, [a, b]); g.stroke(); }); g.setLineDash([]);
+      [[M1, 'M₁'], [L1, 'L₁'], [L2, 'L₂'], [Ln, 'L_n'], [S1, 'S₁'], [S2, 'S₂'], [Sn, 'S_n'], [Fp, 'F']].forEach(([p, s]) => { const q = F(p); dot(g, q[0], q[1], 4, C.ink); txt(g, s, q[0] + 6, q[1] - 4, C.ink, 12, 'left', 'bottom', 700); }); return; }
+    const D = mkD9(2); D.dash = []; D.lab = [[[0.42, 0.3], 'E', 6, 16], [[0.437, 0.131], 'P']]; D.extraFill = [[[[0.12, 0], [0.16, 0.1], [0.25, 0.15], [0.34, 0.1], [0.38, 0]], '#E5DBFF']]; const F = drawTern(o, D, null);
+    const M = [0.1, 0.03]; g.strokeStyle = PC.L; g.lineWidth = 3; pathT(g, F, [M, [0.14, 0.042], [0.339, 0.102], [0.437, 0.131], [0.42, 0.3]]); g.stroke(); g.strokeStyle = '#1C7ED6'; g.lineWidth = 2.4; pathT(g, F, [TA, [0.0644, 0], M]); g.stroke();
+    g.strokeStyle = C.muted; g.lineWidth = 1; g.setLineDash([3, 3]); [[[0.14, 0.042], [0.37, 0.04]], [[0.2, 0.06], [0.355, 0.06]]].forEach(([a, b]) => { pathT(g, F, [a, b]); g.stroke(); }); g.setLineDash([]);
+    [[M, 'M'], [[0.14, 0.042], 'L₁'], [[0.37, 0.04], 'L₂'], [[0.339, 0.102], 'L_n'], [[0.25, 0.15], 'G'], [[0.12, 0], 'I'], [[0.38, 0], 'J'], [[0.0644, 0], 'F']].forEach(([p, s]) => { const q = F(p); dot(g, q[0], q[1], 3.5, C.ink); txt(g, s, q[0] + 5, q[1] - 4, C.ink, 12, 'left', 'bottom', 700); }); txt(g, '紫色区 = 二液区 IKJG(K 在 AB 边上方的立体空间中,投影在 AB 边附近)', 12, 14, C.muted, 12, 'left', 'top', 600); },
+  drawB(o) { const g = o.g, H = o.h, t = [['没有三元无变量点', '始终固液两相平衡', '结线由实验确定', '析晶路程无几何规律'], ['只有一条界线 E₁E₂', '没有三元无变量点', 'C 初晶区内按几何规则', '固溶体初晶区内由实验确定'], ['二液区 IKJG:K 最高、G 最低临界点', 'L₁、L₂ 与液相总组成共杠杆', 'L₁ 全部转为 L₂ 时分层结束', '固相:A → F → M']][P.k10]; t.forEach((s, i) => txt(g, s, 14, H * (0.16 + i * 0.22), C.ink, 13, 'left', 'middle', 700)); }
+});
+
+// ⑪ 分析复杂三元相图的步骤
+STEPS.push({ tab: ['⑪ 分析复杂三元相图', '六个步骤 · 表 6.7'], aT: '三元无变量点的三种判别(位置关系与箭头)', aS: '上:与副三角形的位置;下:周围三条界线的温降箭头', bT: '分析步骤', bS: '',
+  lesson: () => `<h3>⑪ 分析复杂三元相图的主要步骤</h3>
+<div class="chain"><div><b>(1)判断化合物的性质</b>:了解有哪些化合物、组成点和初晶区位置,按组成点是否在自己初晶区内判断一致或不一致熔融。</div>
+<div><b>(2)划分副三角形</b>:按原则和方法把复杂相图划分为若干分三元系统,使之简化。</div>
+<div><b>(3)判断界线的温度走向</b>:用连线规则判断温度下降方向并用箭头标出。</div>
+<div><b>(4)判断界线性质</b>:用切线规则判断共熔或转熔,共熔界线单箭头,转熔界线双箭头。</div>
+<div><b>(5)确定三元无变量点的性质</b>:按与对应副三角形的位置关系,或按交汇于该点的三条界线的温降方向,判断是低共熔点(三升点)、单转熔点(双升点)还是双转熔点(双降点),确定相平衡关系。</div>
+<div><b>(6)分析冷却析晶或加热熔融过程</b>:选一些系统点分析,必要时用杠杆规则计算各相含量。</div></div>
+<table class="ctab"><tr><th>性质</th><th>相平衡关系</th><th>判别方法</th><th>结晶终点?</th></tr>
+<tr><td>低共熔点</td><td>L_E ⇌ A + B + C(三固相共析晶共熔)</td><td>在对应副三角形内,重心位置</td><td>是</td></tr>
+<tr><td>双升点(单转熔)</td><td>L_P + A ⇌ D + C(远离 P 点的晶相 A 转熔)</td><td>在对应副三角形外,交叉位置</td><td>视物系组成点位置而定</td></tr>
+<tr><td>双降点(双转熔)</td><td>L_R + A + B ⇌ S(远离 R 点的两晶相转熔)</td><td>在对应副三角形外,共轭位置</td><td>视物系组成点位置而定</td></tr>
+<tr><td>过渡点(双升形 / 双降形)</td><td>化合物 AmBn 的分解或形成(L 在场)</td><td>无对应副三角形,三晶相组成点共线</td><td>否(只是经过点)</td></tr>
+<tr><td>多晶转变点</td><td>Aα ⇌ Aβ(L、C 在场)</td><td>无对应副三角形,三晶相组成点共线</td><td>否</td></tr></table>
+<div class="chain"><div><b>两种特殊情况</b>:① 系统组成点正好在界线上:若是共熔线,初晶相是界线两侧初晶区对应的两个晶体,瞬时组成用切线规则求;若是转熔线,析晶时并不发生转熔(没有晶体可转熔),而是析出单一固相,液相直接进入某一初晶区按背向线规则变化。② 组成点正好在无变量点上:低共熔点 → 共同析出三种固相;单转熔点 → 不发生四相过程也不转熔,液相沿某一界线变化析晶,性质按 ① 判断;双转熔点 → 既不发生四相过程、不转熔,也不沿界线变化,而是析出单一固相,液相进入初晶区按背向线规则变化。</div></div>
+<p>(6.4.4 起是 CaO–Al₂O₃–SiO₂ 等专业三元相图,不在本次范围内。)</p>`,
+  drawA(o) { const g = o.g, W = o.w, H = o.h, cw = W / 3; [['低共熔点(三升点)', [0, 0, 0], 'in', '#2B8A3E'], ['单转熔点(双升点)', [0, 0, 1], 'cross', '#E67700'], ['双转熔点(双降点)', [0, 1, 1], 'conj', '#E03131']].forEach(([n, outs, pos, col], i) => { const cx = cw * i + cw / 2, cy = H * 0.3, r = Math.min(cw, H) * 0.2;
+      const tri = [[cx - r, cy + r * 0.6], [cx + r, cy + r * 0.6], [cx, cy - r * 0.9]]; g.strokeStyle = C.ink; g.lineWidth = 1.8; g.beginPath(); tri.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke();
+      const pp = pos === 'in' ? [cx, cy + r * 0.1] : pos === 'cross' ? [cx, cy + r * 1.05] : [cx, cy - r * 1.5]; dot(g, pp[0], pp[1], 6, col); txt(g, n, cx, 14, col, 13, 'center', 'top', 700);
+      txt(g, pos === 'in' ? '在三角形内' : pos === 'cross' ? '在一边外侧' : '在一顶角外侧', cx, cy + r * 1.5, C.muted, 12, 'center', 'top', 600);
+      const by = H * 0.75, R2 = Math.min(cw, H) * 0.16; dot(g, cx, by, 5, col); [0, 1, 2].forEach(k => { const a = -PI / 2 + k * TAU / 3, ex = cx + R2 * Math.cos(a), ey = by + R2 * Math.sin(a); if (outs[k]) arrow(g, cx + 7 * Math.cos(a), by + 7 * Math.sin(a), ex, ey, col, 2); else arrow(g, ex, ey, cx + 7 * Math.cos(a), by + 7 * Math.sin(a), col, 2); });
+      txt(g, ['3 个箭头指向它', '2 进 1 出', '1 进 2 出'][i], cx, by + R2 + 10, C.ink, 12, 'center', 'top', 700); }); },
+  drawB(o) { const g = o.g, W = o.w, H = o.h, s = ['① 判断化合物性质', '② 划分副三角形', '③ 连线规则 → 温降方向', '④ 切线规则 → 界线性质', '⑤ 重心规则 → 无变量点性质', '⑥ 析晶 / 熔融过程 + 杠杆规则']; s.forEach((t, i) => { const y = 10 + i * (H - 16) / 6, h = (H - 16) / 6 - 8; g.fillStyle = C.accent; g.globalAlpha = .12; g.fillRect(14, y, W - 28, h); g.globalAlpha = 1; txt(g, t, 24, y + h / 2, C.ink, 13, 'left', 'middle', 700); if (i < 5) arrow(g, W / 2, y + h, W / 2, y + h + 8, C.muted, 1.5); }); }
+});
+/* ================= 框架 ================= */
+let cur = 0;
+$('tabs').innerHTML = STEPS.map((s, i) => `<button class="tab" data-s="${i}" aria-pressed="${i === 0}">${s.tab[0]}<small>${s.tab[1]}</small></button>`).join('');
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) setStep(+b.dataset.s); });
+function setStep(i) {
+  cur = i; const s = STEPS[i];
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === i)));
+  $('aTitle').textContent = s.aT; $('aSub').textContent = s.aS; $('bTitle').textContent = s.bT; $('bSub').textContent = s.bS;
+  if (typeof refreshLesson === 'function') refreshLesson(); else $('lesson').innerHTML = s.lesson(); if (typeof buildOps === 'function') buildOps(); if (s.enter) s.enter.call(s);
+  $('ctl').innerHTML = (s.ctl || []).map(([k, l, mn, mx, st]) => `<div class="field"><label for="c_${k}">${l}</label><output id="o_${k}"></output><input id="c_${k}" data-k="${k}" type="range" min="${mn}" max="${mx}" step="${st}"></div>`).join('');
+  $('btns').innerHTML = (s.btn || []).map(([l], j) => `<button class="btn" data-b="${j}">${l}</button>`).join('');
+  $('read').hidden = true;
+  syncCtl();
+}
+$('ctl').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; P[k] = +e.target.value; if (k === 'a' || k === 'xi') getJ(); P.wanAuto = false; P.siAuto = false; if (k === 'pathS') P.playing = false; syncCtl(); });
+$('btns').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; STEPS[cur].btn[+b.dataset.b][1](); });
+function syncCtl(quiet) { (STEPS[cur].ctl || []).forEach(([k, , , , , f]) => { const el = $('c_' + k); if (!el) return; if (!quiet || document.activeElement !== el) el.value = P[k]; $('o_' + k).textContent = f(P[k]); }); }
+$('cvA').addEventListener('click', e => { const s = STEPS[cur]; if (!s.click) return; const r = e.currentTarget.getBoundingClientRect(); s.click.call(s, e.clientX - r.left, e.clientY - r.top); });
+
+{ const c = $('cvA'); let dn = false;
+  const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c.addEventListener('pointerdown', e => { const s = STEPS[cur]; if (!s.drag) return; dn = true; c.setPointerCapture(e.pointerId); s.drag.call(s, ...at(e)); });
+  c.addEventListener('pointermove', e => { const s = STEPS[cur]; c.style.cursor = s.drag ? 'crosshair' : 'default'; if (dn && s.drag) s.drag.call(s, ...at(e)); });
+  c.addEventListener('pointerup', () => dn = false); c.addEventListener('pointercancel', () => dn = false); }
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; P.t += dt;
+  const s = STEPS[cur]; if (s.tick) s.tick.call(s, dt);
+  if (cvs.cvA.w) s.drawA.call(s, begin('cvA')); if (cvs.cvB.w) s.drawB.call(s, begin('cvB'));
+  requestAnimationFrame(frame);
+}
+const themeRefresh = () => readColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeRefresh);
+new MutationObserver(themeRefresh).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+readColors(); setStep(0); requestAnimationFrame(frame);
+
+var refreshLesson = function () { $('lesson').innerHTML = STEPS[cur].lesson(); };
+$('ctl').addEventListener('input', e => { const k = e.target.dataset.k; if (k === 'sp') return; refreshLesson(); });
+window.sim = { P, STEPS, setStep, D1, D2, D3, D4, D5, newSim, simStep, amts };
+})();
+</script>
+
+</body>
+</html>
